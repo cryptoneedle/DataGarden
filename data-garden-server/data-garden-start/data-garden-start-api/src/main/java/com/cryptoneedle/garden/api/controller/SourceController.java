@@ -344,7 +344,7 @@ public class SourceController {
         SourceCatalog catalog = select.catalogCheck(new SourceCatalogKey(catalogName));
         SourceDatabase database = select.databaseCheck(new SourceDatabaseKey(catalogName, databaseName));
         SourceTable table = select.tableCheck(new SourceTableKey(catalogName, databaseName, tableName));
-        return Result.success((Object) sourceService.createSeatunnelScript(catalog, database, table));
+        return Result.success((Object) sourceService.createSeatunnelScript(catalog, database, table, "APPEND_DATA"));
     }
     
     @PostMapping("/catalog/{catalogName}/database/{databaseName}/transColumns")

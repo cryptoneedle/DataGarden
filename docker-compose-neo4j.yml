@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  neo4j:
+    image: neo4j:5.26.0
+    container_name: data-garden-neo4j
+    restart: unless-stopped
+    ports:
+      # HTTP 端口 - Neo4j Browser 图形化界面
+      - "7474:7474"
+      # Bolt 端口 - 数据库连接端口
+      - "7687:7687"
+    environment:
+      # 设置初始用户名和密码
+      - NEO4J_AUTH=neo4j/password
+      # Neo4j 5.x 不再需要设置 advertised address，默认即可外部访问
+      # 如果需要指定特定地址，可以使用主机 IP 或域名
+      # - NEO4J_server_default__advertised__address=localhost
+      # 设置数据库内存（可选,根据服务器配置调整）
+      - NEO4J_dbms_memory_heap_max__size=2G
+      - NEO4J_dbms_memory_heap_initial__size=1G
+    volumes:
+      # 数据持久化
+      - neo4j_data:/data
+      # 日志持久化
+      - neo4j_logs:/logs
+      # 插件目录（如需安装 APOC 等插件）
+      - neo4j_plugins:/plugins
+      # 导入目录
+      - neo4j_import:/import
+      # 配置文件
+      - neo4j_conf:/conf
+    networks:
+      - data-garden-network
+    healthcheck:
+      test: [ "CMD", "cypher-shell", "-u", "neo4j", "-p", "password", "RETURN 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  neo4j_data:
+    driver: local
+  neo4j_logs:
+    driver: local
+  neo4j_plugins:
+    driver: local
+  neo4j_import:
+    driver: local
+  neo4j_conf:
+    driver: local
+
+networks:
+  data-garden-network:
+    driver: bridge

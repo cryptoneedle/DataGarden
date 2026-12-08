@@ -39,6 +39,22 @@ public class SshUtil {
         String remoteHost = sourceCatalog.getHost();
         Integer remotePort = sourceCatalog.getPort();
         
+        return getForwardPort(configSsh, remoteHost, remotePort);
+    }
+    
+    /**
+     * 获取 SSH 转发端口（通用方法）
+     *
+     * @param configSsh SSH 配置
+     * @param remoteHost 远程主机地址
+     * @param remotePort 远程主机端口
+     * @return 本地转发端口
+     */
+    public synchronized static Integer getForwardPort(ConfigSsh configSsh, String remoteHost, Integer remotePort) {
+        if (configSsh == null) {
+            throw new RuntimeException("configSsh is null");
+        }
+        
         // 检查是否已经建立了端口转发
         Map<Integer, Integer> forwardPortMap = FORWARD_MAP.get(remoteHost);
         if (forwardPortMap != null) {

@@ -1,11 +1,12 @@
 package com.cryptoneedle.garden.core.ai;
 
+import com.bubbles.engine.common.core.json.jackson.utils.JacksonUtils;
 import com.cryptoneedle.garden.common.constants.CommonConstant;
 import com.cryptoneedle.garden.common.key.doris.*;
+import com.cryptoneedle.garden.core.ai.neo4j.service.Neo4jLineageService;
 import com.cryptoneedle.garden.core.crud.SelectService;
 import com.cryptoneedle.garden.core.mapping.MappingService;
 import com.cryptoneedle.garden.core.ods.OdsService;
-import com.cryptoneedle.garden.core.ai.neo4j.service.Neo4jLineageService;
 import com.cryptoneedle.garden.infrastructure.doris.DorisMetadataRepository;
 import com.cryptoneedle.garden.infrastructure.dto.DwdColumnGen;
 import com.cryptoneedle.garden.infrastructure.entity.dolphinScheduler.DolphinSchedulerTask;
@@ -357,13 +358,12 @@ public class AIService {
     public void dolphinSchedulerDataLineage() {
         // 步骤 1: 从 DolphinScheduler 数据库查询所有 SQL 类型的任务定义
         List<DolphinSchedulerTask> sqlTasks = dolphinSchedulerJdbcTemplate.query("""
-                                                                                         SELECT td.code        AS code,
-                                                                                                td.task_type   AS taskType,
-                                                                                                td.task_params AS json
-                                                                                         FROM t_ds_process_definition pd
-                                                                                                  JOIN t_ds_process_task_relation ptr
-                                                                                                       ON pd.code = ptr.process_definition_code AND pd.version = ptr.process_definition_version
-                                                                                                  JOIN t_ds_task_definition td ON ptr.post_task_code = td.code AND ptr.post_task_version = td.version""",
+                        SELECT td.code, td.task_type AS taskType, td.task_params as json
+                        FROM t_ds_workflow_definition wd
+                                 JOIN t_ds_workflow_task_relation wtr
+                                      ON wd.code = wtr.workflow_definition_code AND wd.version = wtr.workflow_definition_version
+                                 JOIN t_ds_task_definition td ON wtr.post_task_code = td.code AND wtr.post_task_version = td.version
+                        WHERE task_type = 'SQL'""",
                                                                                  (rs, rowNum) -> DolphinSchedulerTask.builder()
                                                                                                                      .code(rs.getString("code"))
                                                                                                                      .taskType(rs.getString("taskType"))
@@ -371,7 +371,10 @@ public class AIService {
                                                                                                                      .build());
         sqlTasks.stream().filter(task -> task.getTaskType().equals("SQL")).forEach(
                 task -> {
-                    String sql = task.getJson();
+                    String sql = JacksonUtils.toNode(task.getJson()).get("sql").textValue();
+                    if (sql == null || sql.isEmpty()) {
+                        return;
+                    }
                     String taskCode = task.getCode();
                     
                     // 使用 AI 分析 SQL 语句，识别表与表之间的血缘关系
@@ -429,6 +432,8 @@ public class AIService {
                             
                             if (!dorisLineageTables.isEmpty()) {
                                 dorisLineageTableRepository.saveAll(dorisLineageTables);
+                                neo4jLineageService.batchCreateTableLineage(dorisLineageTables);
+                                
                             }
                             
                             // 同时保存到 Neo4j 图数据库
@@ -441,9 +446,6 @@ public class AIService {
                                                                                                                  "SQL任务: " + taskCode))
                                                                                                          .toList();
                             
-                            if (!neo4jTableLineages.isEmpty()) {
-                                neo4jLineageService.batchCreateTableLineage(neo4jTableLineages, taskCode);
-                            }
                         }
                         
                         // 转换为 DorisLineageColumn 实体并保存到关系数据库
@@ -469,20 +471,7 @@ public class AIService {
                             
                             if (!dorisLineageColumns.isEmpty()) {
                                 dorisLineageColumnRepository.saveAll(dorisLineageColumns);
-                            }
-                            
-                            // 同时保存到 Neo4j 图数据库
-                            List<Neo4jLineageService.ColumnLineageInfo> neo4jColumnLineages = fieldLineages.stream()
-                                                                                                           .filter(fl -> fl.getToDatabaseName() != null && fl.getToTableName() != null && fl.getToColumnName() != null
-                                                                                                                   && fl.getFromDatabaseName() != null && fl.getFromTableName() != null && fl.getFromColumnName() != null)
-                                                                                                           .map(fl -> new Neo4jLineageService.ColumnLineageInfo(
-                                                                                                                   fl.getFromDatabaseName(), fl.getFromTableName(), fl.getFromColumnName(),
-                                                                                                                   fl.getToDatabaseName(), fl.getToTableName(), fl.getToColumnName(),
-                                                                                                                   fl.getTransformLogic(), "SQL任务: " + taskCode))
-                                                                                                           .toList();
-                            
-                            if (!neo4jColumnLineages.isEmpty()) {
-                                neo4jLineageService.batchCreateColumnLineage(neo4jColumnLineages, taskCode);
+                                neo4jLineageService.batchCreateColumnLineage(dorisLineageColumns);
                             }
                         }
                     }

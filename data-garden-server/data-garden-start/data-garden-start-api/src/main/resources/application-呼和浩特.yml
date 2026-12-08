@@ -1,0 +1,59 @@
+server:
+  port: 30001
+spring:
+  main:
+    allow-bean-definition-overriding: true
+    allow-circular-references: false
+  datasource:
+    primary:
+      url: jdbc:postgresql://${primary.host}:${primary.port}/data-garden
+      username: ${primary.username}
+      password: ${primary.password}
+      default_schema: huhehaote
+      show-sql: false
+      ddl-auto: update
+    doris:
+      url: jdbc:mysql://${doris.host}:${doris.port}
+      username: ${doris.username}
+      password: ${doris.password}
+  ai:
+    deepseek:
+      api-key: sk-f9a04e4e953d4dc59d2df6282eb15763
+      chat:
+        options:
+          model: deepseek-v4-flash
+          temperature: 0.2
+  neo4j:
+    uri: bolt://localhost:7687
+    authentication:
+      username: neo4j
+      password: password
+    database: neo4j
+---
+primary:
+  #host: 1.14.125.152
+  #port: 5432
+  #username: cryptoneedle
+  #password: PG*1994W04f29.
+  host: localhost
+  port: 5432
+  username: postgres
+  password: postgres
+doris:
+  enabled: true
+  host: 11.11.42.81
+  port: 9030
+  username: root
+  password: myDorisSqsl!!2024
+dolphin-scheduler:
+  enabled: true
+  host: 11.11.119.176
+  port: 5432
+  username: postgres
+  password: rXh@7!J46hD57Yh
+  database: dolphinscheduler
+  databaseType: postgresql
+  sshEnabled: true        # 是否启用 SSH 隧道
+  sshHost: 11.11.42.81  # SSH 服务器地址(需在 config_ssh 表中存在)
+neo4j:
+  enabled: true

@@ -337,7 +337,7 @@ public class SourceService {
         }
     }
     
-    public String createSeatunnelScript(SourceCatalog catalog, SourceDatabase database, SourceTable table) {
+    public String createSeatunnelScript(SourceCatalog catalog, SourceDatabase database, SourceTable table, String dataSaveMode) {
         DataSourceProvider provider = DataSourceSpiLoader.getProvider(catalog.getDatabaseType());
         String delimiter = provider.identifierDelimiter();
         String whereCondition = "";
@@ -395,7 +395,7 @@ public class SourceService {
                     password = "%s"
                     database = %s
                     doris.batch.size = 20000
-                    data_save_mode = "APPEND_DATA"
+                    data_save_mode = "%s"
                     table = "%s"
                     sink.label-prefix = "%s"
                     sink.enable-2pc = "false"
@@ -410,6 +410,7 @@ public class SourceService {
                 select.config.dorisDatasourceUsername(),
                 select.config.dorisDatasourcePassword(),
                 select.config.dorisSchemaOds(),
+                dataSaveMode,
                 table.getTransTableName(),
                 table.getDorisCatalog()));
         

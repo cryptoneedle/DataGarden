@@ -47,6 +47,9 @@ public class DorisService {
     public final SyncDwsService syncDwsService;
     public final SyncAdsService syncAdsService;
     
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private Neo4jDorisSyncService neo4jDorisSyncService;
+    
     public DorisService(@Lazy DorisService dorisService,
                         AddService addService,
                         SelectService selectService,
@@ -73,6 +76,13 @@ public class DorisService {
         this.syncDwdService = syncDwdService;
         this.syncDwsService = syncDwsService;
         this.syncAdsService = syncAdsService;
+    }
+    
+    public Object getTableDataLingage(String databaseName, String tableName) {
+        if (neo4jDorisSyncService != null) {
+            return neo4jDorisSyncService.getTableDataLingage(databaseName, tableName);
+        }
+        return null;
     }
     
     public void syncCatalog() {
@@ -158,6 +168,10 @@ public class DorisService {
         add.doris.databases(addList);
         save.doris.databases(saveList);
         delete.doris.databases(removeList);
+        
+        if (neo4jDorisSyncService != null) {
+            neo4jDorisSyncService.syncDatabase(addList, saveList, removeList);
+        }
         
         for (DorisDatabase dorisDatabase : select.doris.databases()) {
             service.syncTable(dorisDatabase, table);
@@ -252,6 +266,10 @@ public class DorisService {
         save.doris.tables(saveList);
         delete.doris.tables(removeList);
         
+        if (neo4jDorisSyncService != null) {
+            neo4jDorisSyncService.syncTable(addList, saveList, removeList);
+        }
+        
         service.syncColumn(database, table);
     }
     
@@ -338,6 +356,10 @@ public class DorisService {
         add.doris.columns(addList);
         save.doris.columns(saveList);
         delete.doris.columns(removeList);
+        
+        if (neo4jDorisSyncService != null) {
+            neo4jDorisSyncService.syncColumn(addList, saveList, removeList);
+        }
     }
     
     public void fixCreateTable() {

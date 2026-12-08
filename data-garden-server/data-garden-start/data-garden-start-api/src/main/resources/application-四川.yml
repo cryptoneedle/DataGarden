@@ -1,0 +1,55 @@
+server:
+  port: 30001
+spring:
+  main:
+    allow-bean-definition-overriding: true
+    allow-circular-references: false
+  datasource:
+    primary:
+      url: jdbc:postgresql://${primary.host}:${primary.port}/data-garden
+      username: ${primary.username}
+      password: ${primary.password}
+      default_schema: sichuan
+      show-sql: true
+      ddl-auto: update
+    doris:
+      url: jdbc:mysql://${doris.host}:${doris.port}
+      username: ${doris.username}
+      password: ${doris.password}
+    dolphin-scheduler:
+      url: jdbc:mysql://${dolphin-scheduler.host}:${dolphin-scheduler.port}/dolphinscheduler
+      username: ${dolphin-scheduler.username}
+      password: ${dolphin-scheduler.password}
+  ai:
+    deepseek:
+      api-key: sk-f9a04e4e953d4dc59d2df6282eb15763
+      chat:
+        options:
+          model: deepseek-v4-flash
+          temperature: 0.2
+  neo4j:
+    uri: bolt://localhost:7687
+    authentication:
+      username: neo4j
+      password: password
+    database: neo4j
+
+primary:
+  host: localhost
+  port: 5432
+  username: postgres
+  password: postgres
+doris:
+  enabled: true
+  host: 10.36.10.87
+  port: 9030
+  username: root
+  password: HJD@%hd&di8473jh
+dolphin-scheduler:
+  enabled: true
+  host: 10.36.10.93
+  port: 3306
+  username: root
+  password: Seatone@2024#
+neo4j:
+  enabled: false

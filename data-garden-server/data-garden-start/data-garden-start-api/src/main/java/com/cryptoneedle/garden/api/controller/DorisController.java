@@ -71,4 +71,10 @@ public class DorisController {
         dorisService.fixCreateTable();
         return Result.success();
     }
+    
+    @PostMapping("/catalog/database/{databaseName}/table/{tableName}/dataLingage")
+    public Result<?> getTableDataLingage(@PathVariable("databaseName") String databaseName,
+                                         @PathVariable("tableName") String tableName) {
+        return Result.success(dorisService.getTableDataLingage(databaseName, tableName));
+    }
 }

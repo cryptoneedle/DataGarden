@@ -43,9 +43,6 @@ public class SqlLineageAnalysisResultVo {
         
         @JsonPropertyDescription("表名称")
         private String tableName;
-        
-        @JsonPropertyDescription("表别名（如果有）")
-        private String alias;
     }
     
     /**

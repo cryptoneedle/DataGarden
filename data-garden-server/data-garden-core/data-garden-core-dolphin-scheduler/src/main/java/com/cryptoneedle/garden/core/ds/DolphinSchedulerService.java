@@ -1,7 +1,6 @@
 package com.cryptoneedle.garden.core.ds;
 
 import cn.hutool.v7.core.date.DateUtil;
-import cn.hutool.v7.core.math.MathUtil;
 import com.cryptoneedle.garden.common.enums.SourceCollectFrequencyType;
 import com.cryptoneedle.garden.core.crud.SelectService;
 import com.cryptoneedle.garden.core.source.SourceService;
@@ -17,7 +16,6 @@ import org.apache.dolphinscheduler.client.model.request.ScheduleCreateRequest;
 import org.apache.dolphinscheduler.client.model.request.WorkflowCreateRequest;
 import org.apache.dolphinscheduler.client.model.response.ScheduleResponse;
 import org.apache.dolphinscheduler.client.model.response.WorkflowResponse;
-import org.apache.poi.ss.formula.functions.T;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,7 +61,7 @@ public class DolphinSchedulerService {
     }
     
     public void dealFullTask(SourceCatalog catalog, SourceDatabase database, SourceTable table) {
-        String seatunnelScript = sourceService.createSeatunnelScript(catalog, database, table);
+        String seatunnelScript = sourceService.createSeatunnelScript(catalog, database, table, "DROP_DATA");
         
         TaskDefinitionBuilder.SeatunnelTaskParams seatunnelTaskParams = TaskDefinitionBuilder.SeatunnelTaskParams.builder()
                                                                                                                  .useZetaEngine()
@@ -158,7 +156,7 @@ public class DolphinSchedulerService {
         String taskName = genIncrementWorkFlowName(catalog.getId().getCatalogName(), database.getId().getDatabaseName(), collectFrequency, collectTimePoint, collectGroupNum);
         WorkflowBuilder workflowBuilder = WorkflowBuilder.builder();
         for (SourceTable sourceTable : tables) {
-            String seatunnelScript = sourceService.createSeatunnelScript(catalog, database, sourceTable);
+            String seatunnelScript = sourceService.createSeatunnelScript(catalog, database, sourceTable, "APPEND_DATA");
             TaskDefinitionBuilder.SeatunnelTaskParams seatunnelTaskParams = TaskDefinitionBuilder.SeatunnelTaskParams.builder()
                                                                                                                      .useZetaEngine()
                                                                                                                      .localMode()
