@@ -53,6 +53,11 @@ public class SelectConfigService {
         return configPropertyRepository.properties();
     }
     
+    private String propertyValue(String propertyName) {
+        ConfigProperty property = property(propertyName);
+        return property == null ? null : property.getValue();
+    }
+    
     public String dorisSchemaOds() {
         return property("doris_schema_ods").getValue();
     }
@@ -174,11 +179,11 @@ public class SelectConfigService {
     }
     
     public String dolphinSchedulerHost() {
-        return property("dolphin_scheduler_host").getValue();
+        return property("dolphin_scheduler_web_host").getValue();
     }
     
     public Integer dolphinSchedulerPort() {
-        return Integer.valueOf(property("dolphin_scheduler_port").getValue());
+        return Integer.valueOf(property("dolphin_scheduler_web_port").getValue());
     }
     
     public Long dolphinSchedulerProjectFull() {
@@ -203,5 +208,61 @@ public class SelectConfigService {
     
     public Integer dolphinSchedulerWorkflowTaskNum() {
         return Integer.valueOf(property("dolphin_scheduler_workflow_task_num").getValue());
+    }
+    
+    public String dolphinSchedulerDbHost() {
+        String value = propertyValue("dolphin_scheduler_db_host");
+        return StringUtils.isBlank(value) ? null : value.trim();
+    }
+    
+    public Integer dolphinSchedulerDbPort() {
+        String value = propertyValue("dolphin_scheduler_db_port");
+        if (StringUtils.isBlank(value)) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("配置项 dolphin_scheduler_db_port 不是合法端口: " + value, e);
+        }
+    }
+    
+    public String dolphinSchedulerDbType() {
+        String value = propertyValue("dolphin_scheduler_db_type");
+        return StringUtils.isBlank(value) ? null : value.trim();
+    }
+    
+    public String dolphinSchedulerDbDatabase() {
+        String value = propertyValue("dolphin_scheduler_db_database");
+        return StringUtils.isBlank(value) ? null : value.trim();
+    }
+    
+    public String dolphinSchedulerDbSchema() {
+        String value = propertyValue("dolphin_scheduler_db_schema");
+        return StringUtils.isBlank(value) ? null : value.trim();
+    }
+    
+    public String dolphinSchedulerDbSsh() {
+        String value = propertyValue("dolphin_scheduler_db_ssh");
+        return StringUtils.isBlank(value) ? null : value.trim();
+    }
+    
+    public String dolphinSchedulerDbUsername() {
+        String value = propertyValue("dolphin_scheduler_db_username");
+        return StringUtils.isBlank(value) ? null : value.trim();
+    }
+    
+    public String dolphinSchedulerDbPassword() {
+        return propertyValue("dolphin_scheduler_db_password");
+    }
+    
+    public String dolphinSchedulerVersion() {
+        String value = propertyValue("dolphin_scheduler_version");
+        return StringUtils.isBlank(value) ? null : value.trim();
+    }
+    
+    public String dolphinSchedulerSyncCron() {
+        String value = propertyValue("dolphin_scheduler_sync_cron");
+        return StringUtils.isBlank(value) ? null : value.trim();
     }
 }

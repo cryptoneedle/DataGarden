@@ -4,6 +4,7 @@ import com.cryptoneedle.garden.core.crud.ads.SaveAdsService;
 import com.cryptoneedle.garden.core.crud.config.SaveConfigService;
 import com.cryptoneedle.garden.core.crud.dim.SaveDimService;
 import com.cryptoneedle.garden.core.crud.doris.SaveDorisService;
+import com.cryptoneedle.garden.core.crud.ds.SaveDsService;
 import com.cryptoneedle.garden.core.crud.dwd.SaveDwdService;
 import com.cryptoneedle.garden.core.crud.dws.SaveDwsService;
 import com.cryptoneedle.garden.core.crud.mapping.SaveMappingService;
@@ -33,6 +34,7 @@ public class SaveService {
     public final SaveDwdService dwd;
     public final SaveDwsService dws;
     public final SaveAdsService ads;
+    public final SaveDsService ds;
     
     public SaveService(SaveConfigService config,
                        SaveSourceService source,
@@ -43,7 +45,8 @@ public class SaveService {
                        SaveMappingService mapping,
                        SaveDwdService dwd,
                        SaveDwsService dws,
-                       SaveAdsService ads) {
+                       SaveAdsService ads,
+                       SaveDsService ds) {
         this.config = config;
         this.source = source;
         this.doris = doris;
@@ -54,5 +57,6 @@ public class SaveService {
         this.dwd = dwd;
         this.dws = dws;
         this.ads = ads;
+        this.ds = ds;
     }
 }

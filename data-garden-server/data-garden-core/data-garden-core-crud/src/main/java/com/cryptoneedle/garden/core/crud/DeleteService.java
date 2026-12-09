@@ -4,6 +4,7 @@ import com.cryptoneedle.garden.core.crud.ads.DeleteAdsService;
 import com.cryptoneedle.garden.core.crud.config.DeleteConfigService;
 import com.cryptoneedle.garden.core.crud.dim.DeleteDimService;
 import com.cryptoneedle.garden.core.crud.doris.DeleteDorisService;
+import com.cryptoneedle.garden.core.crud.ds.DeleteDsService;
 import com.cryptoneedle.garden.core.crud.dwd.DeleteDwdService;
 import com.cryptoneedle.garden.core.crud.dws.DeleteDwsService;
 import com.cryptoneedle.garden.core.crud.mapping.DeleteMappingService;
@@ -33,6 +34,7 @@ public class DeleteService {
     public final DeleteDwdService dwd;
     public final DeleteDwsService dws;
     public final DeleteAdsService ads;
+    public final DeleteDsService ds;
     
     public DeleteService(DeleteConfigService config,
                          DeleteSourceService source,
@@ -43,7 +45,8 @@ public class DeleteService {
                          DeleteMappingService mapping,
                          DeleteDwdService dwd,
                          DeleteDwsService dws,
-                         DeleteAdsService ads) {
+                         DeleteAdsService ads,
+                         DeleteDsService ds) {
         this.config = config;
         this.source = source;
         this.doris = doris;
@@ -54,5 +57,6 @@ public class DeleteService {
         this.dwd = dwd;
         this.dws = dws;
         this.ads = ads;
+        this.ds = ds;
     }
 }

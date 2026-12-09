@@ -4,6 +4,7 @@ import com.cryptoneedle.garden.core.crud.ads.SelectAdsService;
 import com.cryptoneedle.garden.core.crud.config.SelectConfigService;
 import com.cryptoneedle.garden.core.crud.dim.SelectDimService;
 import com.cryptoneedle.garden.core.crud.doris.SelectDorisService;
+import com.cryptoneedle.garden.core.crud.ds.SelectDsService;
 import com.cryptoneedle.garden.core.crud.dwd.SelectDwdService;
 import com.cryptoneedle.garden.core.crud.dws.SelectDwsService;
 import com.cryptoneedle.garden.core.crud.mapping.SelectMappingService;
@@ -33,6 +34,7 @@ public class SelectService {
     public final SelectDwdService dwd;
     public final SelectDwsService dws;
     public final SelectAdsService ads;
+    public final SelectDsService ds;
     
     public SelectService(SelectConfigService config,
                          SelectSourceService source,
@@ -43,7 +45,8 @@ public class SelectService {
                          SelectMappingService mapping,
                          SelectDwdService dwd,
                          SelectDwsService dws,
-                         SelectAdsService ads) {
+                         SelectAdsService ads,
+                         SelectDsService ds) {
         this.config = config;
         this.source = source;
         this.doris = doris;
@@ -54,5 +57,6 @@ public class SelectService {
         this.dwd = dwd;
         this.dws = dws;
         this.ads = ads;
+        this.ds = ds;
     }
 }

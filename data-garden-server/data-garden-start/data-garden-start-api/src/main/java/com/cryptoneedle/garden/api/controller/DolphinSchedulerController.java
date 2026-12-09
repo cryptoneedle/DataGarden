@@ -6,15 +6,17 @@ import com.cryptoneedle.garden.common.exception.EntityNotFoundException;
 import com.cryptoneedle.garden.common.key.source.SourceCatalogKey;
 import com.cryptoneedle.garden.common.key.source.SourceDatabaseKey;
 import com.cryptoneedle.garden.common.key.source.SourceTableKey;
+import com.cryptoneedle.garden.core.crud.ds.SelectDsService;
 import com.cryptoneedle.garden.core.crud.source.*;
 import com.cryptoneedle.garden.core.ds.DolphinSchedulerService;
+import com.cryptoneedle.garden.core.ds.DolphinSchedulerSyncService;
+import com.cryptoneedle.garden.infrastructure.entity.ds.DsProject;
+import com.cryptoneedle.garden.infrastructure.entity.ds.DsTask;
+import com.cryptoneedle.garden.infrastructure.entity.ds.DsWorkflow;
 import com.cryptoneedle.garden.infrastructure.entity.source.SourceCatalog;
 import com.cryptoneedle.garden.infrastructure.entity.source.SourceDatabase;
 import com.cryptoneedle.garden.infrastructure.entity.source.SourceTable;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -34,19 +36,25 @@ public class DolphinSchedulerController {
     public final DeleteSourceService delete;
     public final PatchSourceService patch;
     private final DolphinSchedulerService dolphinSchedulerService;
+    private final DolphinSchedulerSyncService dolphinSchedulerSyncService;
+    private final SelectDsService selectDs;
     
     public DolphinSchedulerController(AddSourceService add,
                                       SelectSourceService select,
                                       SaveSourceService save,
                                       DeleteSourceService delete,
                                       PatchSourceService patch,
-                                      DolphinSchedulerService dolphinSchedulerService) {
+                                      DolphinSchedulerService dolphinSchedulerService,
+                                      DolphinSchedulerSyncService dolphinSchedulerSyncService,
+                                      SelectDsService selectDs) {
         this.add = add;
         this.select = select;
         this.save = save;
         this.delete = delete;
         this.patch = patch;
         this.dolphinSchedulerService = dolphinSchedulerService;
+        this.dolphinSchedulerSyncService = dolphinSchedulerSyncService;
+        this.selectDs = selectDs;
     }
     
     @PostMapping("/source/catalog/{catalogName}/database/{databaseName}/generateSeatunnelTask")
@@ -75,5 +83,49 @@ public class DolphinSchedulerController {
         List<SourceTable> tables = select.tablesByCollect(table.getId().getCatalogName(), table.getId().getDatabaseName(), collectFrequency, collectTimePoint, collectGroupNum);
         dolphinSchedulerService.dealIncrementTask(catalog, database, collectFrequency, collectTimePoint, collectGroupNum, tables);
         return Result.success();
+    }
+    
+    @PostMapping("/db/test")
+    public Result<Boolean> testDatabase() {
+        return Result.success(dolphinSchedulerSyncService.testConnection());
+    }
+    
+    @PostMapping("/sync")
+    public Result<?> sync() {
+        dolphinSchedulerSyncService.syncAll();
+        return Result.success();
+    }
+    
+    @PostMapping("/project/sync")
+    public Result<?> syncProject() {
+        dolphinSchedulerSyncService.syncProject();
+        return Result.success();
+    }
+    
+    @PostMapping("/workflow/sync")
+    public Result<?> syncWorkflow() {
+        dolphinSchedulerSyncService.syncWorkflow();
+        return Result.success();
+    }
+    
+    @PostMapping("/task/sync")
+    public Result<?> syncTask() {
+        dolphinSchedulerSyncService.syncTask();
+        return Result.success();
+    }
+    
+    @PostMapping("/project/list")
+    public Result<List<DsProject>> projects() {
+        return Result.success(selectDs.projects());
+    }
+    
+    @PostMapping("/workflow/list")
+    public Result<List<DsWorkflow>> workflows(@RequestParam(value = "projectCode", required = false) Long projectCode) {
+        return Result.success(projectCode == null ? selectDs.workflows() : selectDs.workflows(projectCode));
+    }
+    
+    @PostMapping("/task/list")
+    public Result<List<DsTask>> tasks(@RequestParam(value = "projectCode", required = false) Long projectCode) {
+        return Result.success(projectCode == null ? selectDs.tasks() : selectDs.tasks(projectCode));
     }
 }

@@ -1,0 +1,68 @@
+package com.cryptoneedle.garden.core.crud.ds;
+
+import com.cryptoneedle.garden.infrastructure.entity.ds.DsProject;
+import com.cryptoneedle.garden.infrastructure.entity.ds.DsTask;
+import com.cryptoneedle.garden.infrastructure.entity.ds.DsWorkflow;
+import com.cryptoneedle.garden.infrastructure.repository.ds.DsProjectRepository;
+import com.cryptoneedle.garden.infrastructure.repository.ds.DsTaskRepository;
+import com.cryptoneedle.garden.infrastructure.repository.ds.DsWorkflowRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * <p>description: 保存DolphinScheduler数据服务 </p>
+ *
+ * @author CryptoNeedle
+ * @date 2026-12-08
+ */
+@Service
+@Transactional(rollbackFor = Exception.class, transactionManager = "primaryTransactionManager")
+public class SaveDsService {
+    
+    private final DsProjectRepository dsProjectRepository;
+    private final DsWorkflowRepository dsWorkflowRepository;
+    private final DsTaskRepository dsTaskRepository;
+    
+    public SaveDsService(DsProjectRepository dsProjectRepository,
+                         DsWorkflowRepository dsWorkflowRepository,
+                         DsTaskRepository dsTaskRepository) {
+        this.dsProjectRepository = dsProjectRepository;
+        this.dsWorkflowRepository = dsWorkflowRepository;
+        this.dsTaskRepository = dsTaskRepository;
+    }
+    
+    /**
+     * DsProject
+     */
+    public void project(DsProject entity) {
+        dsProjectRepository.save(entity);
+    }
+    
+    public void projects(List<DsProject> list) {
+        dsProjectRepository.saveAll(list);
+    }
+    
+    /**
+     * DsWorkflow
+     */
+    public void workflow(DsWorkflow entity) {
+        dsWorkflowRepository.save(entity);
+    }
+    
+    public void workflows(List<DsWorkflow> list) {
+        dsWorkflowRepository.saveAll(list);
+    }
+    
+    /**
+     * DsTask
+     */
+    public void task(DsTask entity) {
+        dsTaskRepository.save(entity);
+    }
+    
+    public void tasks(List<DsTask> list) {
+        dsTaskRepository.saveAll(list);
+    }
+}
