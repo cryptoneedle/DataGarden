@@ -4,13 +4,13 @@ spring:
   main:
     allow-bean-definition-overriding: true
     allow-circular-references: false
-  profiles:
-    default: 呼和浩特
   datasource:
     primary:
       url: jdbc:postgresql://${primary.host}:${primary.port}/data-garden
       username: ${primary.username}
       password: ${primary.password}
+      default_schema: huhehaote
+      show-sql: false
       ddl-auto: update
     doris:
       url: jdbc:mysql://${doris.host}:${doris.port}
@@ -40,4 +40,12 @@ primary:
   username: postgres
   password: postgres
 doris:
+  enabled: true
+  host: 11.11.42.81
+  port: 9030
+  username: root
+  password: myDorisSqsl!!2024
+dolphin-scheduler:
+  enabled: true
+neo4j:
   enabled: true

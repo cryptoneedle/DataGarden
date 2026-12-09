@@ -19,14 +19,22 @@ public interface DsTaskRepository extends BaseRepository<DsTask, DsTaskKey> {
     
     @Query("""
              FROM DsTask
-            ORDER BY projectCode, taskType, id.taskCode
+            ORDER BY id.projectCode, id.workflowCode, taskType, id.taskCode
             """)
     List<DsTask> tasks();
     
     @Query("""
              FROM DsTask
-            WHERE projectCode = :projectCode
-            ORDER BY taskType, id.taskCode
+            WHERE id.projectCode = :projectCode
+            ORDER BY id.workflowCode, taskType, id.taskCode
             """)
     List<DsTask> tasks(Long projectCode);
+    
+    @Query("""
+             FROM DsTask
+            WHERE id.projectCode = :projectCode
+              AND id.workflowCode = :workflowCode
+            ORDER BY taskType, id.taskCode
+            """)
+    List<DsTask> tasks(Long projectCode, Long workflowCode);
 }

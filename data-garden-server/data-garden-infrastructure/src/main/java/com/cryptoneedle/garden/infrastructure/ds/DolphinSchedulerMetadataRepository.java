@@ -211,6 +211,7 @@ public class DolphinSchedulerMetadataRepository {
     private static final String TASK_SQL_PROCESS = """
             SELECT
                 t.code                        AS task_code,
+                rel.workflow_code             AS workflow_code,
                 t.id                          AS task_id,
                 t.name                        AS task_name,
                 t.version                     AS task_version,
@@ -264,16 +265,34 @@ public class DolphinSchedulerMetadataRepository {
                 t.create_time                 AS task_create_time,
                 t.update_time                 AS task_update_time
             FROM t_ds_task_definition t
+            JOIN (
+                SELECT DISTINCT r.process_definition_code AS workflow_code,
+                                r.pre_task_code AS task_code
+                  FROM t_ds_process_task_relation r
+                  JOIN t_ds_process_definition d
+                    ON d.code = r.process_definition_code
+                   AND d.version = r.process_definition_version
+                 WHERE r.pre_task_code <> 0
+                UNION
+                SELECT DISTINCT r.process_definition_code,
+                                r.post_task_code
+                  FROM t_ds_process_task_relation r
+                  JOIN t_ds_process_definition d
+                    ON d.code = r.process_definition_code
+                   AND d.version = r.process_definition_version
+                 WHERE r.post_task_code <> 0
+            ) rel ON rel.task_code = t.code
             LEFT JOIN t_ds_project p ON p.code = t.project_code
             LEFT JOIN t_ds_user u ON u.id = t.user_id
             LEFT JOIN t_ds_environment e ON e.code = t.environment_code
             LEFT JOIN t_ds_task_group g ON g.id = t.task_group_id
-            ORDER BY t.project_code, t.id
+            ORDER BY t.project_code, rel.workflow_code, t.id
             """;
     
     private static final String TASK_SQL_WORKFLOW = """
             SELECT
                 t.code                        AS task_code,
+                rel.workflow_code             AS workflow_code,
                 t.id                          AS task_id,
                 t.name                        AS task_name,
                 t.version                     AS task_version,
@@ -327,11 +346,28 @@ public class DolphinSchedulerMetadataRepository {
                 t.create_time                 AS task_create_time,
                 t.update_time                 AS task_update_time
             FROM t_ds_task_definition t
+            JOIN (
+                SELECT DISTINCT r.workflow_definition_code AS workflow_code,
+                                r.pre_task_code AS task_code
+                  FROM t_ds_workflow_task_relation r
+                  JOIN t_ds_workflow_definition d
+                    ON d.code = r.workflow_definition_code
+                   AND d.version = r.workflow_definition_version
+                 WHERE r.pre_task_code <> 0
+                UNION
+                SELECT DISTINCT r.workflow_definition_code,
+                                r.post_task_code
+                  FROM t_ds_workflow_task_relation r
+                  JOIN t_ds_workflow_definition d
+                    ON d.code = r.workflow_definition_code
+                   AND d.version = r.workflow_definition_version
+                 WHERE r.post_task_code <> 0
+            ) rel ON rel.task_code = t.code
             LEFT JOIN t_ds_project p ON p.code = t.project_code
             LEFT JOIN t_ds_user u ON u.id = t.user_id
             LEFT JOIN t_ds_environment e ON e.code = t.environment_code
             LEFT JOIN t_ds_task_group g ON g.id = t.task_group_id
-            ORDER BY t.project_code, t.id
+            ORDER BY t.project_code, rel.workflow_code, t.id
             """;
     
     public List<DsProject> selectProjects(DolphinSchedulerVersionType versionType) {
@@ -364,13 +400,13 @@ public class DolphinSchedulerMetadataRepository {
         };
         return jdbcTemplate().query(sql, (rs, rowNum) -> DsWorkflow.builder()
                                                                    .id(DsWorkflowKey.builder()
+                                                                                    .projectCode(getLong(rs, "project_code"))
                                                                                     .workflowCode(getLong(rs, "workflow_code"))
                                                                                     .build())
                                                                    .workflowId(getLong(rs, "workflow_id"))
                                                                    .workflowName(rs.getString("workflow_name"))
                                                                    .workflowVersion(getInteger(rs, "workflow_version"))
                                                                    .workflowDescription(rs.getString("workflow_description"))
-                                                                   .projectCode(getLong(rs, "project_code"))
                                                                    .projectName(rs.getString("project_name"))
                                                                    .releaseState(getInteger(rs, "release_state"))
                                                                    .workflowFlag(getInteger(rs, "workflow_flag"))
@@ -402,13 +438,14 @@ public class DolphinSchedulerMetadataRepository {
         };
         return jdbcTemplate().query(sql, (rs, rowNum) -> DsTask.builder()
                                                                .id(DsTaskKey.builder()
+                                                                            .projectCode(getLong(rs, "project_code"))
+                                                                            .workflowCode(getLong(rs, "workflow_code"))
                                                                             .taskCode(getLong(rs, "task_code"))
                                                                             .build())
                                                                .taskId(getLong(rs, "task_id"))
                                                                .taskName(rs.getString("task_name"))
                                                                .taskVersion(getInteger(rs, "task_version"))
                                                                .taskDescription(rs.getString("task_description"))
-                                                               .projectCode(getLong(rs, "project_code"))
                                                                .projectName(rs.getString("project_name"))
                                                                .taskType(rs.getString("task_type"))
                                                                .taskExecuteType(getInteger(rs, "task_execute_type"))

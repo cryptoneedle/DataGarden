@@ -47,9 +47,6 @@ public class DsWorkflow extends BaseEntity {
     @Comment("工作流描述")
     private String workflowDescription;
     
-    @Column(name = "project_code")
-    @Comment("所属项目编码")
-    private Long projectCode;
     @Column(name = "project_name")
     @Comment("所属项目名称")
     private String projectName;

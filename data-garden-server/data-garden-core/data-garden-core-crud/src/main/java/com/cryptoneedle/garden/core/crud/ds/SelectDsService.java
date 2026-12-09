@@ -64,8 +64,11 @@ public class SelectDsService {
         return dsWorkflowRepository.findById(id).orElse(null);
     }
     
-    public DsWorkflow workflow(Long workflowCode) {
-        return workflow(DsWorkflowKey.builder().workflowCode(workflowCode).build());
+    public DsWorkflow workflow(Long projectCode, Long workflowCode) {
+        return workflow(DsWorkflowKey.builder()
+                                     .projectCode(projectCode)
+                                     .workflowCode(workflowCode)
+                                     .build());
     }
     
     public DsWorkflow workflowCheck(DsWorkflowKey id) throws EntityNotFoundException {
@@ -88,8 +91,12 @@ public class SelectDsService {
         return dsTaskRepository.findById(id).orElse(null);
     }
     
-    public DsTask task(Long taskCode) {
-        return task(DsTaskKey.builder().taskCode(taskCode).build());
+    public DsTask task(Long projectCode, Long workflowCode, Long taskCode) {
+        return task(DsTaskKey.builder()
+                             .projectCode(projectCode)
+                             .workflowCode(workflowCode)
+                             .taskCode(taskCode)
+                             .build());
     }
     
     public DsTask taskCheck(DsTaskKey id) throws EntityNotFoundException {
@@ -103,5 +110,9 @@ public class SelectDsService {
     
     public List<DsTask> tasks(Long projectCode) {
         return dsTaskRepository.tasks(projectCode);
+    }
+    
+    public List<DsTask> tasks(Long projectCode, Long workflowCode) {
+        return dsTaskRepository.tasks(projectCode, workflowCode);
     }
 }

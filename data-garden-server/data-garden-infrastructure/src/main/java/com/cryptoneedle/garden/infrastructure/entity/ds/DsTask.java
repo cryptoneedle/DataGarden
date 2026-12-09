@@ -47,9 +47,6 @@ public class DsTask extends BaseEntity {
     @Comment("任务描述")
     private String taskDescription;
     
-    @Column(name = "project_code")
-    @Comment("所属项目编码")
-    private Long projectCode;
     @Column(name = "project_name")
     @Comment("所属项目名称")
     private String projectName;

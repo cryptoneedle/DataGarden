@@ -125,7 +125,11 @@ public class DolphinSchedulerController {
     }
     
     @PostMapping("/task/list")
-    public Result<List<DsTask>> tasks(@RequestParam(value = "projectCode", required = false) Long projectCode) {
+    public Result<List<DsTask>> tasks(@RequestParam(value = "projectCode", required = false) Long projectCode,
+                                      @RequestParam(value = "workflowCode", required = false) Long workflowCode) {
+        if (projectCode != null && workflowCode != null) {
+            return Result.success(selectDs.tasks(projectCode, workflowCode));
+        }
         return Result.success(projectCode == null ? selectDs.tasks() : selectDs.tasks(projectCode));
     }
 }

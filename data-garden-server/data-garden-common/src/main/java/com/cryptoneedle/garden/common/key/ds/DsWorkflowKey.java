@@ -25,8 +25,24 @@ import java.io.Serializable;
 @Schema(description = "DolphinScheduler-工作流-主键")
 public class DsWorkflowKey implements Serializable {
     
+    @Column(name = "project_code")
+    @Comment("项目编码")
+    @Schema(description = "项目编码")
+    private Long projectCode;
+    
     @Column(name = "workflow_code")
     @Comment("工作流编码")
     @Schema(description = "工作流编码")
     private Long workflowCode;
+    
+    public DsProjectKey dsProjectKey() {
+        return DsProjectKey.builder().projectCode(this.projectCode).build();
+    }
+    
+    public DsWorkflowKey dsWorkflowKey() {
+        return DsWorkflowKey.builder()
+                            .projectCode(this.projectCode)
+                            .workflowCode(this.workflowCode)
+                            .build();
+    }
 }

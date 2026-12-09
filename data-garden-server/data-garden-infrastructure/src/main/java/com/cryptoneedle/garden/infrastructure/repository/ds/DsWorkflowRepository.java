@@ -19,13 +19,13 @@ public interface DsWorkflowRepository extends BaseRepository<DsWorkflow, DsWorkf
     
     @Query("""
              FROM DsWorkflow
-            ORDER BY projectCode, id.workflowCode
+            ORDER BY id.projectCode, id.workflowCode
             """)
     List<DsWorkflow> workflows();
     
     @Query("""
              FROM DsWorkflow
-            WHERE projectCode = :projectCode
+            WHERE id.projectCode = :projectCode
             ORDER BY id.workflowCode
             """)
     List<DsWorkflow> workflows(Long projectCode);
