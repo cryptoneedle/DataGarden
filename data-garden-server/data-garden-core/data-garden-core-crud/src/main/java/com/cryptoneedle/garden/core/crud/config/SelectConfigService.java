@@ -260,9 +260,4 @@ public class SelectConfigService {
         String value = propertyValue("dolphin_scheduler_version");
         return StringUtils.isBlank(value) ? null : value.trim();
     }
-    
-    public String dolphinSchedulerSyncCron() {
-        String value = propertyValue("dolphin_scheduler_sync_cron");
-        return StringUtils.isBlank(value) ? null : value.trim();
-    }
 }

@@ -16,10 +16,6 @@ spring:
       url: jdbc:mysql://${doris.host}:${doris.port}
       username: ${doris.username}
       password: ${doris.password}
-    dolphin-scheduler:
-      url: jdbc:mysql://${dolphin-scheduler.host}:${dolphin-scheduler.port}/dolphinscheduler
-      username: ${dolphin-scheduler.username}
-      password: ${dolphin-scheduler.password}
   ai:
     deepseek:
       api-key: sk-f9a04e4e953d4dc59d2df6282eb15763
@@ -47,9 +43,5 @@ doris:
   password: YMn@znh#c1@7
 dolphin-scheduler:
   enabled: true
-  host: 10.131.50.117
-  port: 3306
-  username: admin
-  password: dolphinscheduler123
 neo4j:
   enabled: true

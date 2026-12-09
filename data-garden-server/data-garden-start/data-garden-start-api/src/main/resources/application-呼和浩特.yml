@@ -47,13 +47,5 @@ doris:
   password: myDorisSqsl!!2024
 dolphin-scheduler:
   enabled: true
-  host: 11.11.119.176
-  port: 5432
-  username: postgres
-  password: rXh@7!J46hD57Yh
-  database: dolphinscheduler
-  databaseType: postgresql
-  sshEnabled: true        # 是否启用 SSH 隧道
-  sshHost: 11.11.42.81  # SSH 服务器地址(需在 config_ssh 表中存在)
 neo4j:
   enabled: true
