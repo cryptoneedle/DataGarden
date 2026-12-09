@@ -4,9 +4,11 @@ import com.cryptoneedle.garden.common.key.ds.DsProjectKey;
 import com.cryptoneedle.garden.common.key.ds.DsTaskKey;
 import com.cryptoneedle.garden.common.key.ds.DsWorkflowKey;
 import com.cryptoneedle.garden.infrastructure.entity.ds.DsProject;
+import com.cryptoneedle.garden.infrastructure.entity.ds.DsSeatunnelJdbc;
 import com.cryptoneedle.garden.infrastructure.entity.ds.DsTask;
 import com.cryptoneedle.garden.infrastructure.entity.ds.DsWorkflow;
 import com.cryptoneedle.garden.infrastructure.repository.ds.DsProjectRepository;
+import com.cryptoneedle.garden.infrastructure.repository.ds.DsSeatunnelJdbcRepository;
 import com.cryptoneedle.garden.infrastructure.repository.ds.DsTaskRepository;
 import com.cryptoneedle.garden.infrastructure.repository.ds.DsWorkflowRepository;
 import org.springframework.stereotype.Service;
@@ -27,13 +29,16 @@ public class DeleteDsService {
     private final DsProjectRepository dsProjectRepository;
     private final DsWorkflowRepository dsWorkflowRepository;
     private final DsTaskRepository dsTaskRepository;
+    private final DsSeatunnelJdbcRepository dsSeatunnelJdbcRepository;
     
     public DeleteDsService(DsProjectRepository dsProjectRepository,
                            DsWorkflowRepository dsWorkflowRepository,
-                           DsTaskRepository dsTaskRepository) {
+                           DsTaskRepository dsTaskRepository,
+                           DsSeatunnelJdbcRepository dsSeatunnelJdbcRepository) {
         this.dsProjectRepository = dsProjectRepository;
         this.dsWorkflowRepository = dsWorkflowRepository;
         this.dsTaskRepository = dsTaskRepository;
+        this.dsSeatunnelJdbcRepository = dsSeatunnelJdbcRepository;
     }
     
     /**
@@ -79,5 +84,20 @@ public class DeleteDsService {
     
     public void tasks(List<DsTask> list) {
         dsTaskRepository.deleteAll(list);
+    }
+    
+    /**
+     * DsSeatunnelJdbc
+     */
+    public void seatunnelJdbc(DsTaskKey key) {
+        dsSeatunnelJdbcRepository.deleteById(key);
+    }
+    
+    public void seatunnelJdbc(DsSeatunnelJdbc entity) {
+        dsSeatunnelJdbcRepository.delete(entity);
+    }
+    
+    public void seatunnelJdbcs(List<DsSeatunnelJdbc> list) {
+        dsSeatunnelJdbcRepository.deleteAll(list);
     }
 }

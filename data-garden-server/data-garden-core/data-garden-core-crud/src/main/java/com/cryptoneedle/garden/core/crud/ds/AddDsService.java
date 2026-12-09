@@ -1,6 +1,7 @@
 package com.cryptoneedle.garden.core.crud.ds;
 
 import com.cryptoneedle.garden.infrastructure.entity.ds.DsProject;
+import com.cryptoneedle.garden.infrastructure.entity.ds.DsSeatunnelJdbc;
 import com.cryptoneedle.garden.infrastructure.entity.ds.DsTask;
 import com.cryptoneedle.garden.infrastructure.entity.ds.DsWorkflow;
 import org.springframework.stereotype.Service;
@@ -55,5 +56,16 @@ public class AddDsService {
     
     public void tasks(List<DsTask> list) {
         save.tasks(list);
+    }
+    
+    /**
+     * DsSeatunnelJdbc
+     */
+    public void seatunnelJdbc(DsSeatunnelJdbc entity) {
+        save.seatunnelJdbc(entity);
+    }
+    
+    public void seatunnelJdbcs(List<DsSeatunnelJdbc> list) {
+        save.seatunnelJdbcs(list);
     }
 }

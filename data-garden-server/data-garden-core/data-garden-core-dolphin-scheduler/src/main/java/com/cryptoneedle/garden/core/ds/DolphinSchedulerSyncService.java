@@ -40,19 +40,22 @@ public class DolphinSchedulerSyncService {
     public final DeleteService delete;
     public final SelectConfigService selectConfigService;
     public final DolphinSchedulerMetadataRepository dolphinSchedulerMetadataRepository;
+    public final SeatunnelJdbcSyncService seatunnelJdbcSyncService;
     
     public DolphinSchedulerSyncService(AddService add,
                                        SelectService select,
                                        SaveService save,
                                        DeleteService delete,
                                        SelectConfigService selectConfigService,
-                                       DolphinSchedulerMetadataRepository dolphinSchedulerMetadataRepository) {
+                                       DolphinSchedulerMetadataRepository dolphinSchedulerMetadataRepository,
+                                       SeatunnelJdbcSyncService seatunnelJdbcSyncService) {
         this.add = add;
         this.select = select;
         this.save = save;
         this.delete = delete;
         this.selectConfigService = selectConfigService;
         this.dolphinSchedulerMetadataRepository = dolphinSchedulerMetadataRepository;
+        this.seatunnelJdbcSyncService = seatunnelJdbcSyncService;
     }
     
     public void syncAll() {
@@ -170,6 +173,12 @@ public class DolphinSchedulerSyncService {
         List<DsTask> originList = select.ds.tasks();
         List<DsTask> dealList = dolphinSchedulerMetadataRepository.selectTasks(versionType);
         
+        // 更新前记录旧参数，用于判断Seatunnel脚本是否变更
+        Map<DsTaskKey, String> oldTaskParams = new LinkedHashMap<>();
+        for (DsTask task : originList) {
+            oldTaskParams.put(task.getId(), task.getTaskParams());
+        }
+        
         Map<DsTaskKey, DsTask> originMap = uniqueIndex(originList, DsTask::getId);
         Map<DsTaskKey, DsTask> dealMap = uniqueIndex(dealList, DsTask::getId);
         
@@ -226,6 +235,8 @@ public class DolphinSchedulerSyncService {
         add.ds.tasks(addList);
         save.ds.tasks(saveList);
         delete.ds.tasks(removeList);
+        
+        seatunnelJdbcSyncService.sync(addList, saveList, removeList, oldTaskParams);
         
         log.info("[sync] DolphinScheduler Task 完成: add={}, save={}, remove={}", addList.size(), saveList.size(), removeList.size());
     }
