@@ -59,14 +59,14 @@ public class AIService {
     @Autowired
     @Qualifier("dorisJdbcTemplate")
     private JdbcTemplate dorisJdbcTemplate;
-    @Autowired
+    @Autowired(required = false)
     @Qualifier("dolphinSchedulerJdbcTemplate")
     private JdbcTemplate dolphinSchedulerJdbcTemplate;
     @Autowired
     private DorisLineageTableRepository dorisLineageTableRepository;
     @Autowired
     private DorisLineageColumnRepository dorisLineageColumnRepository;
-    @Autowired
+    @Autowired(required = false)
     private Neo4jLineageService neo4jLineageService;
     
     public void translateOdsColumn(String tableName, String columnName) {
@@ -356,6 +356,9 @@ public class AIService {
     }
     
     public void dolphinSchedulerDataLineage() {
+        if (dolphinSchedulerJdbcTemplate == null) {
+            throw new IllegalStateException("DolphinScheduler 数据源未启用或未配置");
+        }
         // 步骤 1: 从 DolphinScheduler 数据库查询所有 SQL 类型的任务定义
         List<DolphinSchedulerTask> sqlTasks = dolphinSchedulerJdbcTemplate.query("""
                         SELECT td.code, td.task_type AS taskType, td.task_params as json
@@ -432,8 +435,9 @@ public class AIService {
                             
                             if (!dorisLineageTables.isEmpty()) {
                                 dorisLineageTableRepository.saveAll(dorisLineageTables);
-                                neo4jLineageService.batchCreateTableLineage(dorisLineageTables);
-                                
+                                if (neo4jLineageService != null) {
+                                    neo4jLineageService.batchCreateTableLineage(dorisLineageTables);
+                                }
                             }
                             
                             // 同时保存到 Neo4j 图数据库
@@ -471,7 +475,9 @@ public class AIService {
                             
                             if (!dorisLineageColumns.isEmpty()) {
                                 dorisLineageColumnRepository.saveAll(dorisLineageColumns);
-                                neo4jLineageService.batchCreateColumnLineage(dorisLineageColumns);
+                                if (neo4jLineageService != null) {
+                                    neo4jLineageService.batchCreateColumnLineage(dorisLineageColumns);
+                                }
                             }
                         }
                     }
