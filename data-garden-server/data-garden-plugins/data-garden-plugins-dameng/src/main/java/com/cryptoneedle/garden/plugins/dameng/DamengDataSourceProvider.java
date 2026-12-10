@@ -311,8 +311,6 @@ public class DamengDataSourceProvider implements DataSourceProvider {
         String dataType = column.getDataType();
         String upperDataType = dataType == null ? "" : dataType.trim().toUpperCase(Locale.ROOT);
         String typeBase = normalizeBaseType(upperDataType);
-        boolean withTimeZone = upperDataType.contains("WITH TIME ZONE")
-                || upperDataType.contains("WITH LOCAL TIME ZONE");
         
         Long length = column.getLength();
         Long precision = column.getPrecision();
@@ -327,16 +325,12 @@ public class DamengDataSourceProvider implements DataSourceProvider {
             // Doris不支持INTERVAL类型，转换为字符串
             dorisDataType = DorisDataType.STRING;
         } else if (typeBase.startsWith("TIMESTAMP") || typeBase.startsWith("DATETIME")) {
-            if (withTimeZone) {
-                // Doris不支持带时区的时间戳类型，转换为字符串避免时区转换问题
-                dorisDataType = DorisDataType.STRING;
+            // 带时区类型在SeaTunnel查询中会CAST为TIMESTAMP，Doris侧统一使用DATETIME接收，时区信息会丢失
+            dorisDataType = DorisDataType.DATETIME;
+            if (scale == null) {
+                dorisScale = 6L;
             } else {
-                dorisDataType = DorisDataType.DATETIME;
-                if (scale == null) {
-                    dorisScale = 6L;
-                } else {
-                    dorisScale = Math.min(Math.max(scale, 0), 6);
-                }
+                dorisScale = Math.min(Math.max(scale, 0), 6);
             }
         } else if (typeBase.startsWith("TIME")) {
             // Doris不支持TIME类型，转换为字符串
@@ -480,6 +474,18 @@ public class DamengDataSourceProvider implements DataSourceProvider {
         }
         int index = dataType.indexOf('(');
         return index > 0 ? dataType.substring(0, index).trim() : dataType;
+    }
+    
+    @Override
+    public String selectColumnExpression(SourceColumn column) {
+        String delimiter = identifierDelimiter();
+        String expression = delimiter + column.getId().getColumnName() + delimiter;
+        String dataType = column.getDataType() == null ? "" : column.getDataType().trim().toUpperCase(Locale.ROOT);
+        boolean dateTimeType = dataType.startsWith("DATETIME") || dataType.startsWith("TIMESTAMP");
+        if (dateTimeType && dataType.contains("TIME ZONE")) {
+            expression = "CAST(" + expression + " AS TIMESTAMP)";
+        }
+        return expression + " AS " + delimiter + column.getTransColumnName() + delimiter;
     }
     
     @Override

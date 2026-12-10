@@ -445,12 +445,10 @@ public class SourceService {
     
     public String selectConvertColumnAs(SourceCatalog catalog, SourceDatabase database, SourceTable table) {
         DataSourceProvider provider = DataSourceSpiLoader.getProvider(catalog.getDatabaseType());
-        String delimiter = provider.identifierDelimiter();
         List<SourceColumn> columns = select.source.columns(table.getId().getCatalogName(), table.getId().getDatabaseName(), table.getId().getTableName());
         return columns.stream()
                       // eg. NAME -> name => (Oracle) "NAME" AS "name"
-                      .map(column -> delimiter + column.getId()
-                                                       .getColumnName() + delimiter + " AS " + delimiter + column.getTransColumnName() + delimiter)
+                      .map(provider::selectColumnExpression)
                       .collect(Collectors.joining(","));
     }
 }

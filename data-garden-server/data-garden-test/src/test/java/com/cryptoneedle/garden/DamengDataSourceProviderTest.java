@@ -180,13 +180,25 @@ class DamengDataSourceProviderTest {
     }
     
     @Test
-    @DisplayName("带时区的TIMESTAMP：映射为STRING")
+    @DisplayName("DATETIME WITH TIME ZONE：映射为DATETIME")
+    void transformDatetimeWithTimeZone() {
+        SourceColumn column = column("CREATE_TIME", "DATETIME WITH TIME ZONE", null, null, 3L);
+        
+        provider.transform(column);
+        
+        assertEquals(DorisDataType.DATETIME, column.getTransDataType());
+        assertEquals(3L, column.getTransScale().longValue());
+    }
+    
+    @Test
+    @DisplayName("带时区的TIMESTAMP：映射为DATETIME")
     void transformTimestampWithTimeZone() {
         SourceColumn column = column("CREATE_TIME", "TIMESTAMP WITH TIME ZONE", null, null, null);
         
         provider.transform(column);
         
-        assertEquals(DorisDataType.STRING, column.getTransDataType());
+        assertEquals(DorisDataType.DATETIME, column.getTransDataType());
+        assertEquals(6L, column.getTransScale().longValue());
     }
     
     @Test
@@ -216,6 +228,66 @@ class DamengDataSourceProviderTest {
         
         assertEquals(" ${collectAll} WHERE \"CREATE_TIME\" >= TO_CHAR(TRUNC(SYSDATE) - 7, 'YYYY-MM-DD HH24:MI:SS')",
                 provider.incrementCondition(List.of(column), "7"));
+    }
+    
+    @Test
+    @DisplayName("SeaTunnel查询：DATETIME WITH TIME ZONE使用CAST转TIMESTAMP")
+    void selectColumnExpressionDateTimeWithTimeZone() {
+        SourceColumn column = column("CREATE_TIME", "DATETIME WITH TIME ZONE", null, null, null)
+                .setTransColumnName("create_time");
+        
+        assertEquals("CAST(\"CREATE_TIME\" AS TIMESTAMP) AS \"create_time\"",
+                provider.selectColumnExpression(column));
+    }
+    
+    @Test
+    @DisplayName("SeaTunnel查询：TIMESTAMP WITH TIME ZONE使用CAST转TIMESTAMP")
+    void selectColumnExpressionTimestampWithTimeZone() {
+        SourceColumn column = column("CREATE_TIME", "TIMESTAMP WITH TIME ZONE", null, null, null)
+                .setTransColumnName("create_time");
+        
+        assertEquals("CAST(\"CREATE_TIME\" AS TIMESTAMP) AS \"create_time\"",
+                provider.selectColumnExpression(column));
+    }
+    
+    @Test
+    @DisplayName("SeaTunnel查询：TIMESTAMP WITH LOCAL TIME ZONE使用CAST转TIMESTAMP")
+    void selectColumnExpressionTimestampWithLocalTimeZone() {
+        SourceColumn column = column("CREATE_TIME", "TIMESTAMP WITH LOCAL TIME ZONE", null, null, null)
+                .setTransColumnName("create_time");
+        
+        assertEquals("CAST(\"CREATE_TIME\" AS TIMESTAMP) AS \"create_time\"",
+                provider.selectColumnExpression(column));
+    }
+    
+    @Test
+    @DisplayName("SeaTunnel查询：时区类型忽略大小写和首尾空格")
+    void selectColumnExpressionDateTimeWithTimeZoneIgnoreCase() {
+        SourceColumn column = column("CREATE_TIME", " datetime with time zone ", null, null, null)
+                .setTransColumnName("create_time");
+        
+        assertEquals("CAST(\"CREATE_TIME\" AS TIMESTAMP) AS \"create_time\"",
+                provider.selectColumnExpression(column));
+    }
+    
+    @Test
+    @DisplayName("SeaTunnel查询：普通类型保持原样")
+    void selectColumnExpressionNormalType() {
+        SourceColumn column = column("USER_NAME", "VARCHAR2", 100L, null, null)
+                .setTransColumnName("user_name");
+        
+        assertEquals("\"USER_NAME\" AS \"user_name\"",
+                provider.selectColumnExpression(column));
+    }
+    
+    @Test
+    @DisplayName("SeaTunnel查询：数据类型为空保持原样")
+    void selectColumnExpressionNullType() {
+        SourceColumn column = column("USER_NAME", null, 100L, null, null)
+                .setTransColumnName("user_name");
+        
+        assertEquals("\"USER_NAME\" AS \"user_name\"",
+                provider.selectColumnExpression(column));
     }
     
     private SourceColumn column(String columnName, String dataType, Long length, Long precision, Long scale) {

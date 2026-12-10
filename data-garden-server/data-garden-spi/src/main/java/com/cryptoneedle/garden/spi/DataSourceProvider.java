@@ -180,6 +180,19 @@ public interface DataSourceProvider {
     
     String incrementCondition(List<SourceColumn> columns, String offsetBeforeDay);
     
+    /**
+     * 生成 SeaTunnel 查询列表达式
+     * 例如："NAME" AS "name"
+     *
+     * @param column 列信息
+     * @return 查询列表达式
+     */
+    default String selectColumnExpression(SourceColumn column) {
+        String delimiter = identifierDelimiter();
+        return delimiter + column.getId().getColumnName() + delimiter
+                + " AS " + delimiter + column.getTransColumnName() + delimiter;
+    }
+    
     default String seatunnelProperties() {
         return "";
     }
