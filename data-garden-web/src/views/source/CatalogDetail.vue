@@ -102,10 +102,6 @@
         <h4>DS关联表</h4>
         <a-space>
           <span class="section-hint">共 {{ dsInfo.tables.length }} 条关联记录</span>
-          <a-button type="outline" size="small" :loading="dsSyncLoading" @click="handleSyncDs">
-            <icon-sync/>
-            同步DS
-          </a-button>
           <a-button v-if="!isDsCatalog" type="outline" size="small" @click="handleEnableDsDatabasesTables">
             开启已存在数据库/表
           </a-button>
@@ -195,13 +191,12 @@
 import {computed, onMounted, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import {Message} from '@arco-design/web-vue'
-import {IconEdit, IconSettings, IconSync} from '@arco-design/web-vue/es/icon'
+import {IconEdit, IconSettings} from '@arco-design/web-vue/es/icon'
 import {useSourceStore} from '@/stores/source'
 import {
   enableDsCatalogDatabasesTables,
   getCatalog,
   getDsCatalog,
-  syncDolphinScheduler,
   toggleCatalogEnabled,
   updateTableTransTableName
 } from '@/api/source'
@@ -226,7 +221,6 @@ const transTableNameModalVisible = ref(false)
 const transTableNameInput = ref('')
 const transTableNameSaving = ref(false)
 const editingDsTable = ref<SourceCatalogDsTable | null>(null)
-const dsSyncLoading = ref(false)
 
 const isDsCatalog = computed(() => props.nodeType === 'DS_CATALOG')
 const displayCatalogName = computed(() => catalogInfo.value?.id?.catalogName || catalogInfo.value?.catalogName || props.catalogName)
@@ -248,6 +242,10 @@ async function loadData() {
     ])
   }
 }
+
+defineExpose({
+  refresh: loadData,
+})
 
 async function fetchCatalogInfo() {
   try {
@@ -337,19 +335,6 @@ async function handleSaveTransTableName() {
     console.error('修改转换表名失败:', error)
   } finally {
     transTableNameSaving.value = false
-  }
-}
-
-async function handleSyncDs() {
-  dsSyncLoading.value = true
-  try {
-    await syncDolphinScheduler()
-    await loadData()
-    Message.success('DS同步完成')
-  } catch (error) {
-    console.error('DS同步失败:', error)
-  } finally {
-    dsSyncLoading.value = false
   }
 }
 

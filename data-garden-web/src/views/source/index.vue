@@ -3,10 +3,18 @@
     <!-- 左侧树形导航 -->
     <div class="left-panel">
       <div class="panel-header">
-        <span class="panel-title">数据源目录</span>
-        <a-space>
+        <div class="panel-header-left">
+          <span class="panel-title">数据源目录</span>
+          <a-tooltip content="同步 DolphinScheduler 关联数据">
+            <a-button class="ds-sync-btn" type="text" size="small" :loading="dsSyncLoading" @click="handleSyncDs">
+              <icon-sync/>
+              同步DS
+            </a-button>
+          </a-tooltip>
+        </div>
+        <a-space :size="4">
           <a-tooltip content="刷新">
-            <a-button size="small" @click="refreshTree">
+            <a-button size="small" type="secondary" @click="refreshTree">
               <icon-refresh/>
             </a-button>
           </a-tooltip>
@@ -40,6 +48,7 @@
         <!-- Catalog详情 -->
         <CatalogDetail
             v-else-if="selectedNode.nodeType === 'CATALOG' || selectedNode.nodeType === 'DS_CATALOG'"
+            ref="catalogDetailRef"
             :catalog-name="selectedNode.name"
             :node-type="selectedNode.nodeType"
             @sync="handleSyncCatalog"
@@ -79,7 +88,8 @@
 import {onMounted, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import {Message} from '@arco-design/web-vue'
-import {IconPlus, IconRefresh} from '@arco-design/web-vue/es/icon'
+import {IconPlus, IconRefresh, IconSync} from '@arco-design/web-vue/es/icon'
+import {syncDolphinScheduler} from '@/api/source'
 import {useSourceStore} from '@/stores/source'
 import type {SourceTreeDto} from '@/types/source'
 import DataSourceTree from '@/components/DataSourceTree/index.vue'
@@ -94,6 +104,8 @@ const sourceStore = useSourceStore()
 const selectedKeys = ref<string[]>([])
 const expandedKeys = ref<string[]>([])
 const selectedNode = ref<SourceTreeDto | null>(null)
+const catalogDetailRef = ref<InstanceType<typeof CatalogDetail> | null>(null)
+const dsSyncLoading = ref(false)
 
 onMounted(() => {
   refreshTree()
@@ -102,6 +114,21 @@ onMounted(() => {
 // 刷新树
 async function refreshTree() {
   await sourceStore.fetchTreeData()
+}
+
+// 同步DS数据
+async function handleSyncDs() {
+  dsSyncLoading.value = true
+  try {
+    await syncDolphinScheduler()
+    await refreshTree()
+    await catalogDetailRef.value?.refresh()
+    Message.success('DS同步完成')
+  } catch (error) {
+    console.error('DS同步失败:', error)
+  } finally {
+    dsSyncLoading.value = false
+  }
 }
 
 // 选择节点
@@ -228,13 +255,36 @@ function getTableName(): string {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 16px;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: var(--color-fill-1);
   border-bottom: 1px solid var(--color-border);
+  border-radius: 4px 4px 0 0;
+}
+
+.panel-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .panel-title {
+  flex-shrink: 0;
   font-weight: 600;
   font-size: 14px;
+  color: var(--color-text-1);
+}
+
+.ds-sync-btn {
+  padding: 0 6px;
+  font-weight: 500;
+  color: rgb(var(--purple-6));
+}
+
+.panel-header .ds-sync-btn:hover {
+  color: rgb(var(--purple-6));
+  background-color: rgb(var(--purple-1));
 }
 
 .right-panel {

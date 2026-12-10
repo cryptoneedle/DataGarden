@@ -116,7 +116,14 @@ public class SaveSourceService {
     public void columns(List<SourceColumn> list) {
         sourceColumnRepository.saveAll(list);
     }
-    
+
+    /**
+     * 按DS任务的Doris表补全空的转换列注释（全部catalog，跳过锁定字段）。
+     */
+    public int updateTransCommentFromDoris(String dorisSchema) {
+        return sourceColumnRepository.updateTransCommentFromDoris(dorisSchema);
+    }
+
     /**
      * SourceDimension
      */
