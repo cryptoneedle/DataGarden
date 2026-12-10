@@ -1,6 +1,7 @@
 package com.cryptoneedle.garden.core.source;
 
 import cn.hutool.v7.socket.SocketUtil;
+import com.cryptoneedle.garden.common.enums.SourceCatalogOriginType;
 import com.cryptoneedle.garden.common.enums.SourceDimensionType;
 import com.cryptoneedle.garden.common.exception.EntityNotFoundException;
 import com.cryptoneedle.garden.common.key.source.SourceColumnKey;
@@ -46,6 +47,7 @@ public class SourceService {
     public final PatchService patch;
     public final DorisMetadataRepository dorisMetadataRepository;
     public final SourceSyncService sync;
+    private final SourceCatalogRenameService rename;
     
     public SourceService(@Lazy SourceService sourceService,
                          AddService addService,
@@ -54,7 +56,8 @@ public class SourceService {
                          DeleteService deleteService,
                          PatchService patchService,
                          DorisMetadataRepository dorisMetadataRepository,
-                         SourceSyncService sourceSyncService) {
+                         SourceSyncService sourceSyncService,
+                         SourceCatalogRenameService sourceCatalogRenameService) {
         this.service = sourceService;
         this.add = addService;
         this.select = selectService;
@@ -63,6 +66,7 @@ public class SourceService {
         this.patch = patchService;
         this.dorisMetadataRepository = dorisMetadataRepository;
         this.sync = sourceSyncService;
+        this.rename = sourceCatalogRenameService;
     }
     
     public void fillPassword(@Valid SourceCatalogSaveVo vo) {
@@ -81,7 +85,8 @@ public class SourceService {
             
             // 持久化
             if (needStore) {
-                select.source.catalogCheck(catalog.getId());
+                SourceCatalog old = select.source.catalogCheck(catalog.getId());
+                catalog.setOriginType(old.getOriginType());
                 catalog.setServerConnected(connected);
                 if (connected) {
                     catalog.setServerConnectedDt(LocalDateTime.now());
@@ -104,7 +109,8 @@ public class SourceService {
             connected = DataSourceManager.testConnection(catalog);
             // 持久化
             if (needStore) {
-                select.source.catalogCheck(catalog.getId());
+                SourceCatalog old = select.source.catalogCheck(catalog.getId());
+                catalog.setOriginType(old.getOriginType());
                 catalog.setJdbcConnected(connected);
                 if (connected) {
                     catalog.setJdbcConnectedDt(LocalDateTime.now());
@@ -122,7 +128,8 @@ public class SourceService {
         
         try {
             if (needStore) {
-                select.source.catalogCheck(catalog.getId());
+                SourceCatalog old = select.source.catalogCheck(catalog.getId());
+                catalog.setOriginType(old.getOriginType());
                 catalog.setVersion(version);
                 save.source.catalog(catalog);
             }
@@ -213,7 +220,26 @@ public class SourceService {
         //service.testDoris(catalog, true);
     }
     
-    public void saveVo(SourceCatalogSaveVo vo) {
+    public void saveVo(SourceCatalogSaveVo vo) throws EntityNotFoundException {
+        SourceCatalog old = select.source.catalog(vo.sourceCatalogKey());
+        if (old == null) {
+            throw new EntityNotFoundException("SourceCatalog", vo.getCatalogName());
+        }
+        
+        String oldCatalogName = old.getId().getCatalogName();
+        String newCatalogName = StringUtils.defaultIfBlank(StringUtils.trimToNull(vo.getNewCatalogName()), oldCatalogName);
+        if (!StringUtils.equals(oldCatalogName, newCatalogName)) {
+            if (!SourceCatalogOriginType.SEATUNNEL.equals(old.getOriginType())) {
+                throw new RuntimeException("仅DS数据源支持修改目录名称");
+            }
+            if (select.source.catalog(newCatalogName) != null) {
+                throw new RuntimeException("数据源目录: " + newCatalogName + "已存在");
+            }
+            rename.rename(oldCatalogName, newCatalogName);
+            vo.setCatalogName(newCatalogName);
+            log.info("[saveVo] DS数据源目录改名: {} -> {}", oldCatalogName, newCatalogName);
+        }
+        
         SourceCatalog catalog = save.source.catalog(vo);
         // 测试
         service.testServer(catalog, true);

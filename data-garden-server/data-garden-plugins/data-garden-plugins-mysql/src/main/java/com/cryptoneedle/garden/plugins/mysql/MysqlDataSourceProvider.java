@@ -31,7 +31,7 @@ import java.util.List;
  */
 public class MysqlDataSourceProvider implements DataSourceProvider {
     
-    private final String JDBC_URL_TEMPLATE = "jdbc:mysql://%s:%s/%s?useSSL=false&connectTimeout=30000&socketTimeout=120000&serverTimezone=Asia/Shanghai";
+    private final String JDBC_URL_TEMPLATE = "jdbc:mysql://%s:%s/%s?useSSL=false&allowPublicKeyRetrieval=true&connectTimeout=30000&socketTimeout=120000&serverTimezone=Asia/Shanghai";
     
     private final String FILTER_SYSTEM_DATABASE_CONDITION = """
             AND t.table_schema NOT IN (

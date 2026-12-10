@@ -139,4 +139,8 @@ public class SelectDsService {
     public List<DsSeatunnelJdbc> seatunnelJdbcs() {
         return dsSeatunnelJdbcRepository.seatunnelJdbcs();
     }
+    
+    public List<DsSeatunnelJdbc> seatunnelJdbcs(String catalogName) {
+        return dsSeatunnelJdbcRepository.seatunnelJdbcs(catalogName);
+    }
 }

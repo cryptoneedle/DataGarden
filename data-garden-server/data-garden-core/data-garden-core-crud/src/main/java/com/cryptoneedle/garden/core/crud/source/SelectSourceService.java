@@ -5,6 +5,7 @@ import cn.hutool.v7.core.tree.TreeNode;
 import cn.hutool.v7.core.tree.TreeNodeConfig;
 import cn.hutool.v7.core.tree.TreeUtil;
 import com.cryptoneedle.garden.common.dto.SourceTreeDto;
+import com.cryptoneedle.garden.common.enums.SourceCatalogOriginType;
 import com.cryptoneedle.garden.common.enums.SourceCollectFrequencyType;
 import com.cryptoneedle.garden.common.enums.SourceDimensionType;
 import com.cryptoneedle.garden.common.enums.SourceTreeNodeType;
@@ -274,7 +275,7 @@ public class SelectSourceService {
                         .setId("catalog-" + catalog.getId().getCatalogName())
                         .setParentId(null)
                         .setName(catalog.getId().getCatalogName())
-                        .setNodeType(SourceTreeNodeType.CATALOG.name())
+                        .setNodeType(SourceCatalogOriginType.MANUAL.equals(catalog.getOriginType()) ? SourceTreeNodeType.CATALOG.name() :  SourceTreeNodeType.DS_CATALOG.name())
                         .setDatabaseType(catalog.getDatabaseType())
                         .setEnabled(catalog.getEnabled())
                         .setActiveDimensionName(null))

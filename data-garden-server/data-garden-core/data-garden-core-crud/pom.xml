@@ -33,5 +33,9 @@
             <groupId>com.cryptoneedle.garden</groupId>
             <artifactId>data-garden-plugins-mysql</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.cryptoneedle.garden</groupId>
+            <artifactId>data-garden-plugins-dameng</artifactId>
+        </dependency>
     </dependencies>
 </project>

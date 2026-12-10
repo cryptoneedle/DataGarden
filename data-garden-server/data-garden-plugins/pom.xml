@@ -19,6 +19,7 @@
         <module>data-garden-plugins-sqlserver</module>
         <module>data-garden-plugins-postgre</module>
         <module>data-garden-plugins-mysql</module>
+        <module>data-garden-plugins-dameng</module>
     </modules>
 
     <dependencies>

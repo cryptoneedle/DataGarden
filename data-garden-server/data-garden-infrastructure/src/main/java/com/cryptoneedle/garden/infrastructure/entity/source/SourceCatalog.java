@@ -1,6 +1,7 @@
 package com.cryptoneedle.garden.infrastructure.entity.source;
 
 import com.bubbles.engine.data.core.entity.BaseEntity;
+import com.cryptoneedle.garden.common.enums.SourceCatalogOriginType;
 import com.cryptoneedle.garden.common.enums.SourceCollectFrequencyType;
 import com.cryptoneedle.garden.common.key.source.SourceCatalogKey;
 import com.cryptoneedle.garden.infrastructure.entity.config.ConfigSsh;
@@ -40,6 +41,9 @@ public class SourceCatalog extends BaseEntity {
     private String dorisCatalog;
     @Comment("默认系统编码")
     private String systemCode;
+    @Enumerated(EnumType.STRING)
+    @Comment("来源类型: MANUAL手动添加, SEATUNNEL解析DS任务添加")
+    private SourceCatalogOriginType originType;
     @Enumerated(EnumType.STRING)
     @Comment("默认采集频率")
     private SourceCollectFrequencyType collectFrequency;
@@ -89,6 +93,13 @@ public class SourceCatalog extends BaseEntity {
     @JoinColumn(name = "sshHost", referencedColumnName = "host", insertable = false, updatable = false)
     @Comment("SSH配置关联")
     private ConfigSsh configSsh;
+    
+    @PostLoad
+    private void fillOriginType() {
+        if (this.originType == null) {
+            this.originType = SourceCatalogOriginType.MANUAL;
+        }
+    }
     
     public boolean equalsJdbc(SourceCatalog other) {
         boolean basicEquals = Strings.CI.equals(this.host, other.getHost())

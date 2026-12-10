@@ -12,6 +12,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum SourceTreeNodeType {
+    DS_CATALOG(),
     CATALOG(),
     DATABASE(),
     TABLE(),

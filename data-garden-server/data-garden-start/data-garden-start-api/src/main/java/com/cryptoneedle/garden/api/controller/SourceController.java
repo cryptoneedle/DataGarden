@@ -8,7 +8,9 @@ import com.cryptoneedle.garden.common.key.source.SourceCatalogKey;
 import com.cryptoneedle.garden.common.key.source.SourceColumnKey;
 import com.cryptoneedle.garden.common.key.source.SourceDatabaseKey;
 import com.cryptoneedle.garden.common.key.source.SourceTableKey;
+import com.cryptoneedle.garden.core.crud.config.SelectConfigService;
 import com.cryptoneedle.garden.core.crud.source.*;
+import com.cryptoneedle.garden.core.source.SourceCatalogDsService;
 import com.cryptoneedle.garden.core.source.SourceService;
 import com.cryptoneedle.garden.core.source.SourceSyncService;
 import com.cryptoneedle.garden.core.source.SourceTransformService;
@@ -41,6 +43,8 @@ public class SourceController {
     private final SourceService sourceService;
     private final SourceTransformService sourceTransformService;
     private final SourceSyncService sourceSyncService;
+    private final SourceCatalogDsService sourceCatalogDsService;
+    private final SelectConfigService selectConfig;
     public final AddSourceService add;
     public final SelectSourceService select;
     public final SaveSourceService save;
@@ -50,6 +54,8 @@ public class SourceController {
     public SourceController(SourceService sourceService,
                             SourceTransformService sourceTransformService,
                             SourceSyncService sourceSyncService,
+                            SourceCatalogDsService sourceCatalogDsService,
+                            SelectConfigService selectConfig,
                             AddSourceService add,
                             SelectSourceService select,
                             SaveSourceService save,
@@ -58,11 +64,23 @@ public class SourceController {
         this.sourceService = sourceService;
         this.sourceTransformService = sourceTransformService;
         this.sourceSyncService = sourceSyncService;
+        this.sourceCatalogDsService = sourceCatalogDsService;
+        this.selectConfig = selectConfig;
         this.add = add;
         this.select = select;
         this.save = save;
         this.delete = delete;
         this.patch = patch;
+    }
+    
+    @PostMapping("/ssh/list")
+    public Result<?> sshHosts() {
+        return Result.success(selectConfig.sshs()
+                                          .stream()
+                                          .map(ssh -> ssh.getId().getHost())
+                                          .filter(host -> host != null && !host.isBlank())
+                                          .distinct()
+                                          .toList());
     }
     
     @PostMapping("/catalog/test/server")
@@ -90,7 +108,7 @@ public class SourceController {
     }
     
     @PostMapping("/catalog/save")
-    public Result<?> saveCatalog(@Valid @RequestBody SourceCatalogSaveVo vo) {
+    public Result<?> saveCatalog(@Valid @RequestBody SourceCatalogSaveVo vo) throws EntityNotFoundException {
         sourceService.fillPassword(vo);
         sourceService.saveVo(vo);
         return Result.success();
@@ -99,6 +117,21 @@ public class SourceController {
     @PostMapping("/catalog/tree")
     public Result<?> catalogTree() {
         return Result.success(select.tree());
+    }
+    
+    @PostMapping("/catalog/ds/scan")
+    public Result<?> scanDsCatalogs() {
+        return Result.success(sourceCatalogDsService.scan());
+    }
+    
+    @PostMapping("/catalog/ds/{catalogName}")
+    public Result<?> dsCatalog(@PathVariable("catalogName") String catalogName) throws EntityNotFoundException {
+        return Result.success(sourceCatalogDsService.detail(catalogName));
+    }
+    
+    @PostMapping("/catalog/{catalogName}/ds/enabled")
+    public Result<?> enableDsCatalogDatabasesTables(@PathVariable("catalogName") String catalogName) throws EntityNotFoundException {
+        return Result.success(sourceCatalogDsService.enable(catalogName));
     }
     
     @PostMapping("/catalog/{catalogName}/sync")
@@ -198,6 +231,13 @@ public class SourceController {
         return Result.success();
     }
     
+    @PostMapping("/catalog/{catalogName}/database/enabled/batch")
+    public Result<?> databaseEnabledBatch(@PathVariable("catalogName") String catalogName,
+                                         @RequestBody List<String> databaseNames) {
+        patch.databaseEnabledBatch(catalogName, databaseNames);
+        return Result.success();
+    }
+    
     @PostMapping("/catalog/{catalogName}/database/{databaseName}/table/{tableName}/enabled")
     public Result<?> tableEnabled(@PathVariable("catalogName") String catalogName,
                                   @PathVariable("databaseName") String databaseName,
@@ -205,6 +245,16 @@ public class SourceController {
                                   @RequestParam Boolean enabled) throws EntityNotFoundException {
         SourceTable table = select.tableCheck(new SourceTableKey(catalogName, databaseName, tableName));
         patch.tableEnabled(table, enabled);
+        return Result.success();
+    }
+    
+    @PostMapping("/catalog/{catalogName}/database/{databaseName}/table/{tableName}/transTableName")
+    public Result<?> tableTransTableName(@PathVariable("catalogName") String catalogName,
+                                         @PathVariable("databaseName") String databaseName,
+                                         @PathVariable("tableName") String tableName,
+                                         @RequestParam String transTableName) throws EntityNotFoundException {
+        SourceTable table = select.tableCheck(new SourceTableKey(catalogName, databaseName, tableName));
+        patch.tableTransTableName(table, transTableName);
         return Result.success();
     }
     
@@ -232,6 +282,16 @@ public class SourceController {
                                            @RequestParam String collectFrequency) throws EntityNotFoundException {
         SourceTable table = select.tableCheck(new SourceTableKey(catalogName, databaseName, tableName));
         patch.tableCollectFrequency(table, SourceCollectFrequencyType.valueOf(collectFrequency));
+        return Result.success();
+    }
+    
+    @PostMapping("/catalog/{catalogName}/database/{databaseName}/table/{tableName}/systemCode")
+    public Result<?> tableSystemCode(@PathVariable("catalogName") String catalogName,
+                                     @PathVariable("databaseName") String databaseName,
+                                     @PathVariable("tableName") String tableName,
+                                     @RequestParam String systemCode) throws EntityNotFoundException {
+        SourceTable table = select.tableCheck(new SourceTableKey(catalogName, databaseName, tableName));
+        patch.tableSystemCode(table, systemCode);
         return Result.success();
     }
     

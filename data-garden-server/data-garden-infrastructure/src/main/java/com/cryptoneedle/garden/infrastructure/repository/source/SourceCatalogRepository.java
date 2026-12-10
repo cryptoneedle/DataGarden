@@ -3,7 +3,9 @@ package com.cryptoneedle.garden.infrastructure.repository.source;
 import com.bubbles.engine.data.core.repository.BaseRepository;
 import com.cryptoneedle.garden.common.key.source.SourceCatalogKey;
 import com.cryptoneedle.garden.infrastructure.entity.source.SourceCatalog;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -43,4 +45,13 @@ public interface SourceCatalogRepository extends BaseRepository<SourceCatalog, S
             ORDER BY enabled DESC, id.catalogName
             """)
     List<SourceCatalog> catalogsByServer(String host, Integer port);
+    
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE {h-schema}source_catalog
+               SET catalog_name = :newCatalogName
+             WHERE catalog_name = :oldCatalogName
+            """, nativeQuery = true)
+    int renameCatalog(@Param("oldCatalogName") String oldCatalogName,
+                      @Param("newCatalogName") String newCatalogName);
 }

@@ -1,6 +1,7 @@
 package com.cryptoneedle.garden.core.crud.source;
 
 import com.cryptoneedle.garden.common.enums.DorisDataType;
+import com.cryptoneedle.garden.common.enums.SourceCatalogOriginType;
 import com.cryptoneedle.garden.common.enums.SourceCollectFrequencyType;
 import com.cryptoneedle.garden.common.enums.SourceDimensionType;
 import com.cryptoneedle.garden.common.enums.SourceTimeType;
@@ -13,6 +14,7 @@ import com.cryptoneedle.garden.infrastructure.vo.source.SourceColumnAlterComment
 import com.cryptoneedle.garden.infrastructure.vo.source.SourceTableAlterCommentVo;
 import com.cryptoneedle.garden.spi.DataSourceExecutor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,6 +66,9 @@ public class PatchSourceService {
      */
     
     public void catalogEnabled(SourceCatalog catalog, Boolean enabled) {
+        if (enabled && !SourceCatalogOriginType.MANUAL.equals(catalog.getOriginType())) {
+            throw new RuntimeException("DS数据源请先完成配置后再开启");
+        }
         catalog.setEnabled(enabled);
         save.catalog(catalog);
     }
@@ -99,6 +104,18 @@ public class PatchSourceService {
     public void databaseEnabled(SourceDatabase database, Boolean enabled) {
         database.setEnabled(enabled);
         save.database(database);
+    }
+    
+    public void databaseEnabledBatch(String catalogName, List<String> databaseNames) {
+        if (databaseNames == null || databaseNames.isEmpty()) {
+            return;
+        }
+        List<SourceDatabase> databases = select.databases(catalogName)
+                                             .stream()
+                                             .filter(database -> databaseNames.contains(database.getId().getDatabaseName()))
+                                             .peek(database -> database.setEnabled(true))
+                                             .toList();
+        save.databases(databases);
     }
     
     /**
@@ -144,6 +161,23 @@ public class PatchSourceService {
     public void tableEnabled(SourceTable table, Boolean enabled) {
         table.setEnabled(enabled);
         save.table(table);
+    }
+    
+    public void tableTransTableName(SourceTable table, String transTableName) {
+        if (transTableName == null || transTableName.isBlank()) {
+            throw new RuntimeException("转换表名不能为空");
+        }
+        String value = transTableName.trim();
+        table.setTransTableName(value);
+        table.setTransTableLocked(true);
+        save.table(table);
+        
+        // 同步更新字段中的转换表名，避免字段元数据与表元数据不一致
+        List<SourceColumn> columns = select.columns(table.getId().getCatalogName(),
+                                                    table.getId().getDatabaseName(),
+                                                    table.getId().getTableName());
+        columns.forEach(column -> column.setTransTableName(value));
+        save.columns(columns);
     }
     
     public void dimensions(String catalogName, String databaseName, String tableName, String dimensionName, SourceDimensionType dimensionType, Boolean enabled) {
@@ -250,6 +284,14 @@ public class PatchSourceService {
     public void databaseCollectFrequency(SourceDatabase database, SourceCollectFrequencyType sourceCollectFrequencyType) {
         database.setCollectFrequency(sourceCollectFrequencyType);
         save.database(database);
+    }
+    
+    public void tableSystemCode(SourceTable table, String systemCode) {
+        if (systemCode == null || systemCode.isBlank()) {
+            throw new RuntimeException("系统编码不能为空");
+        }
+        table.setSystemCode(StringUtils.lowerCase(systemCode.trim()));
+        save.table(table);
     }
     
     public void tableCollectFrequency(SourceTable table, SourceCollectFrequencyType sourceCollectFrequencyType) {

@@ -3,7 +3,9 @@ package com.cryptoneedle.garden.infrastructure.repository.source;
 import com.bubbles.engine.data.core.repository.BaseRepository;
 import com.cryptoneedle.garden.common.key.source.SourceColumnKey;
 import com.cryptoneedle.garden.infrastructure.entity.source.SourceColumn;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -120,4 +122,13 @@ public interface SourceColumnRepository extends BaseRepository<SourceColumn, Sou
             ORDER BY id.catalogName, id.databaseName, id.tableName, enabled DESC, sort
             """)
     List<SourceColumn> columnsIncremented(String catalogName, String databaseName, String tableName);
+    
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE {h-schema}source_column
+               SET catalog_name = :newCatalogName
+             WHERE catalog_name = :oldCatalogName
+            """, nativeQuery = true)
+    int renameCatalog(@Param("oldCatalogName") String oldCatalogName,
+                      @Param("newCatalogName") String newCatalogName);
 }

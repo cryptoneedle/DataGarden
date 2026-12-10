@@ -198,6 +198,11 @@
                 <artifactId>data-garden-plugins-mysql</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.cryptoneedle.garden</groupId>
+                <artifactId>data-garden-plugins-dameng</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- Other -->
             <dependency>
@@ -229,6 +234,11 @@
                 <groupId>org.postgresql</groupId>
                 <artifactId>postgresql</artifactId>
                 <version>42.7.5</version>
+            </dependency>
+            <dependency>
+                <groupId>com.dameng</groupId>
+                <artifactId>DmJdbcDriver18</artifactId>
+                <version>8.1.3.140</version>
             </dependency>
             <dependency>
                 <groupId>org.hibernate.common</groupId>

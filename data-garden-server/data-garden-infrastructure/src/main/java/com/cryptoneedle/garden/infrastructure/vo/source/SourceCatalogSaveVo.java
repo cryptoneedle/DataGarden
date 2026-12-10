@@ -1,5 +1,6 @@
 package com.cryptoneedle.garden.infrastructure.vo.source;
 
+import com.cryptoneedle.garden.common.enums.SourceCatalogOriginType;
 import com.cryptoneedle.garden.common.enums.SourceCollectFrequencyType;
 import com.cryptoneedle.garden.common.enums.ValidType;
 import com.cryptoneedle.garden.common.key.source.SourceCatalogKey;
@@ -27,6 +28,9 @@ public class SourceCatalogSaveVo {
     @NotBlank(message = "目录不能为空")
     @Schema(description = "目录")
     private String catalogName;
+    
+    @Schema(description = "新目录(DS数据源允许修改目录名)")
+    private String newCatalogName;
     
     @NotBlank(message = "Doris目录不能为空")
     @Schema(description = "Doris目录")
@@ -76,6 +80,7 @@ public class SourceCatalogSaveVo {
                             .id(sourceCatalogKey())
                             .dorisCatalog(this.dorisCatalog)
                             .systemCode(this.systemCode)
+                            .originType(SourceCatalogOriginType.MANUAL)
                             .collectFrequency(this.collectFrequency)
                             .collectTimePoint(this.collectTimePoint)
                             .host(this.host)
@@ -104,6 +109,7 @@ public class SourceCatalogSaveVo {
                             .id(sourceCatalogKey())
                             .dorisCatalog(this.dorisCatalog)
                             .systemCode(this.systemCode)
+                            .originType(SourceCatalogOriginType.MANUAL)
                             .collectFrequency(this.collectFrequency)
                             .collectTimePoint(this.collectTimePoint)
                             .host(this.host)
