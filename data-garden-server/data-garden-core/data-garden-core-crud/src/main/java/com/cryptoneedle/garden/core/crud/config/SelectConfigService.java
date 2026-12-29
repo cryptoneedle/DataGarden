@@ -86,6 +86,15 @@ public class SelectConfigService {
         return property("doris_table_prefix_ods").getValue();
     }
     
+    public String dorisTableSuffixOds() {
+        String value = propertyValue("doris_table_suffix_ods");
+        if (StringUtils.isBlank(value)) {
+            return "e";
+        }
+        String suffix = StringUtils.stripStart(value.trim(), "_");
+        return StringUtils.isBlank(suffix) ? "e" : suffix;
+    }
+    
     public String dorisTablePrefixDwd() {
         return property("doris_table_prefix_dwd").getValue();
     }

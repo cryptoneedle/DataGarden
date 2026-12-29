@@ -249,6 +249,15 @@ export interface SourceCatalogDsEnable {
     missingTables: string[]
 }
 
+// DS数据源目录-转换表名对齐结果
+export interface SourceCatalogDsTransTableName {
+    tableTotal: number
+    aligned: number
+    matched: number
+    missingTables: string[]
+    conflictTables: string[]
+}
+
 // 启用/禁用请求
 export interface EnabledRequest {
     enabled: boolean

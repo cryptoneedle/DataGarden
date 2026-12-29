@@ -134,6 +134,11 @@ public class SourceController {
         return Result.success(sourceCatalogDsService.enable(catalogName));
     }
     
+    @PostMapping("/catalog/{catalogName}/ds/transTableName/align")
+    public Result<?> alignDsCatalogTransTableName(@PathVariable("catalogName") String catalogName) throws EntityNotFoundException {
+        return Result.success(sourceCatalogDsService.alignTransTableName(catalogName));
+    }
+    
     @PostMapping("/catalog/{catalogName}/sync")
     public Result<?> syncCatalog(@PathVariable("catalogName") String catalogName) throws EntityNotFoundException {
         SourceCatalog catalog = select.catalogCheck(new SourceCatalogKey(catalogName));

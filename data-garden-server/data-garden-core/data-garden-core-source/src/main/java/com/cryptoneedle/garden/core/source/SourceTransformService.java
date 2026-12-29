@@ -70,10 +70,11 @@ public class SourceTransformService {
         }
         
         String ods = select.config.dorisTablePrefixOds();
+        String odsSuffix = select.config.dorisTableSuffixOds();
         for (SourceTable sourceTable : tables) {
             if (!sourceTable.getTransTableLocked()) {
-                String transTableName = StringUtils.lowerCase("%s_%s_%s_e".formatted(ods, sourceTable.getSystemCode(), sourceTable.getId()
-                                                                                                                                  .getTableName()));
+                String transTableName = StringUtils.lowerCase("%s_%s_%s_%s".formatted(ods, sourceTable.getSystemCode(), sourceTable.getId()
+                                                                                                                                     .getTableName(), odsSuffix));
                 transTableName = PinYinUtil.convertChinese(transTableName);
                 sourceTable.setTransTableName(transTableName);
             }

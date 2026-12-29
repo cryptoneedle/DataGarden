@@ -149,10 +149,10 @@
         @cancel="batchCommentModalVisible = false"
     >
       <a-form layout="vertical">
-        <a-form-item label="表名与注释" help="每行一条，格式：表名 注释（空格分隔）">
+        <a-form-item label="表名与注释" help="每行一条，格式：表名 注释（支持空格或 Tab 分隔）">
           <a-textarea
               v-model="batchCommentInput"
-              placeholder="请输入表名和注释，每行一条&#10;例如：&#10;COMPONENT 分析方法表&#10;C_LIMS_WEB 分析分项表&#10;C_PRODUCT 化验结果数据表"
+              placeholder="请输入表名和注释，每行一条（支持空格或 Tab 分隔）&#10;例如：&#10;COMPONENT 分析方法表&#10;C_LIMS_WEB&#9;分析分项表&#10;TEST&#9;检测任务 / 试验单"
               :auto-size="{ minRows: 8, maxRows: 15 }"
           />
         </a-form-item>
@@ -167,10 +167,10 @@
         @cancel="batchColumnCommentModalVisible = false"
     >
       <a-form layout="vertical">
-        <a-form-item label="表名、列名与注释" help="每行一条，格式：表名 列名 注释（空格分隔）">
+        <a-form-item label="表名、列名与注释" help="每行一条，格式：表名 列名 注释（支持空格或 Tab 分隔）">
           <a-textarea
               v-model="batchColumnCommentInput"
-              placeholder="请输入表名、列名和注释，每行一条&#10;例如：&#10;APP_MASTER_DATA APP_NAME 应用名称&#10;APP_MASTER_DATA PROPERTY_CODE 属性代码&#10;APP_MASTER_DATA SEQ 序号"
+              placeholder="请输入表名、列名和注释，每行一条（支持空格或 Tab 分隔）&#10;例如：&#10;APP_MASTER_DATA APP_NAME 应用名称&#10;APP_MASTER_DATA&#9;PROPERTY_CODE&#9;属性代码&#10;APP_MASTER_DATA SEQ 序号"
               :auto-size="{ minRows: 8, maxRows: 15 }"
           />
         </a-form-item>
@@ -337,16 +337,16 @@ async function handleBatchComment() {
     return
   }
 
-  // 解析输入：每行格式为"表名 注释"，第一个空格分隔表名和注释
-  const lines = batchCommentInput.value.split('\n').filter(line => line.trim())
+  // 解析输入：每行格式为"表名 注释"，支持空格、Tab 或全角空格分隔
+  const lines = batchCommentInput.value.split(/\r?\n/).filter(line => line.trim())
   const vos: SourceTableAlterCommentVo[] = []
 
   for (const line of lines) {
     const trimmedLine = line.trim()
-    const firstSpaceIndex = trimmedLine.indexOf(' ')
-    if (firstSpaceIndex > 0) {
-      const tableName = trimmedLine.substring(0, firstSpaceIndex).trim()
-      const comment = trimmedLine.substring(firstSpaceIndex + 1).trim()
+    const match = trimmedLine.match(/^(\S+)\s+(.+)$/)
+    if (match && match[1] && match[2]) {
+      const tableName = match[1].trim()
+      const comment = match[2].trim()
       if (tableName && comment) {
         vos.push({tableName, comment})
       }
@@ -354,7 +354,7 @@ async function handleBatchComment() {
   }
 
   if (vos.length === 0) {
-    Message.warning('请输入有效的表名和注释，格式：表名 注释')
+    Message.warning('请输入有效的表名和注释，格式：表名 注释（支持空格或 Tab 分隔）')
     return
   }
 
@@ -377,14 +377,14 @@ async function handleBatchColumnComment() {
     return
   }
 
-  // 解析输入：每行格式为"表名 列名 注释"，支持空格或制表符分隔
-  const lines = batchColumnCommentInput.value.split('\n').filter(line => line.trim())
+  // 解析输入：每行格式为"表名 列名 注释"，支持空格、Tab 或全角空格分隔
+  const lines = batchColumnCommentInput.value.split(/\r?\n/).filter(line => line.trim())
   const vos: SourceColumnAlterCommentVo[] = []
 
   for (const line of lines) {
     const trimmedLine = line.trim()
-    // 使用正则匹配制表符或连续空格作为分隔符，只分割前两个
-    const match = trimmedLine.match(/^(\S+)[\t ]+(\S+)[\t ]+(.+)$/)
+    // 使用正则匹配连续空白作为分隔符，只分割前两个
+    const match = trimmedLine.match(/^(\S+)\s+(\S+)\s+(.+)$/)
     if (match && match[1] && match[2] && match[3]) {
       const tableName = match[1].trim()
       const columnName = match[2].trim()
@@ -396,7 +396,7 @@ async function handleBatchColumnComment() {
   }
 
   if (vos.length === 0) {
-    Message.warning('请输入有效的内容，格式：表名 列名 注释（空格或Tab分隔）')
+    Message.warning('请输入有效的内容，格式：表名 列名 注释（支持空格或 Tab 分隔）')
     return
   }
 

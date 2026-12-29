@@ -28,6 +28,7 @@ import com.cryptoneedle.garden.infrastructure.entity.source.SourceColumn;
 import com.cryptoneedle.garden.infrastructure.entity.source.SourceDatabase;
 import com.cryptoneedle.garden.infrastructure.entity.source.SourceTable;
 import com.cryptoneedle.garden.infrastructure.vo.source.SourceCatalogDsEnableVo;
+import com.cryptoneedle.garden.infrastructure.vo.source.SourceCatalogDsTransTableNameVo;
 import com.cryptoneedle.garden.infrastructure.vo.source.SourceCatalogDsVo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -215,6 +216,123 @@ class SourceCatalogDsServiceTest {
         assertEquals("Doris列注释", column.getTransComment());
         verify(saveSource).tables(List.of(table));
         verify(saveSource).columns(List.of(column));
+    }
+    
+    @Test
+    @DisplayName("一键对齐转换表名，空值填充并同步字段")
+    void alignTransTableName() throws EntityNotFoundException {
+        String catalogName = "10.0.0.1:1521:ORACLE:SID:user";
+        SourceCatalog catalog = SourceCatalog.builder()
+                                             .id(SourceCatalogKey.builder().catalogName(catalogName).build())
+                                             .originType(SourceCatalogOriginType.MANUAL)
+                                             .build();
+        SourceTable blankTable = SourceTable.builder()
+                                            .id(SourceTableKey.builder()
+                                                              .catalogName(catalogName)
+                                                              .databaseName("PRD")
+                                                              .tableName("T_ONE")
+                                                              .build())
+                                            .transTableName(null)
+                                            .build();
+        SourceTable matchedTable = SourceTable.builder()
+                                              .id(SourceTableKey.builder()
+                                                                .catalogName(catalogName)
+                                                                .databaseName("PRD")
+                                                                .tableName("T_TWO")
+                                                                .build())
+                                              .transTableName("ods_t_two_e")
+                                              .build();
+        SourceColumn blankColumn = SourceColumn.builder()
+                                               .id(SourceColumnKey.builder()
+                                                                  .catalogName(catalogName)
+                                                                  .databaseName("PRD")
+                                                                  .tableName("T_ONE")
+                                                                  .columnName("ID")
+                                                                  .build())
+                                               .transTableName(null)
+                                               .build();
+        SourceColumn matchedColumn = SourceColumn.builder()
+                                                 .id(SourceColumnKey.builder()
+                                                                    .catalogName(catalogName)
+                                                                    .databaseName("PRD")
+                                                                    .tableName("T_ONE")
+                                                                    .columnName("NAME")
+                                                                    .build())
+                                                 .transTableName("ods_t_one_e")
+                                                 .build();
+        when(selectSource.catalogCheck(any())).thenReturn(catalog);
+        when(selectDs.seatunnelJdbcs(catalogName)).thenReturn(List.of(row(catalogName, "PRD", "T_ONE", "ods_t_one_e"),
+                                                                      row(catalogName, "PRD", "T_TWO", "ods_t_two_e")));
+        when(selectSource.tables(catalogName)).thenReturn(List.of(blankTable, matchedTable));
+        when(selectSource.columns(catalogName)).thenReturn(List.of(blankColumn, matchedColumn));
+        
+        SourceCatalogDsTransTableNameVo result = service.alignTransTableName(catalogName);
+        
+        assertEquals(2, result.getTableTotal());
+        assertEquals(1, result.getAligned());
+        assertEquals(1, result.getMatched());
+        assertTrue(result.getMissingTables().isEmpty());
+        assertTrue(result.getConflictTables().isEmpty());
+        assertEquals("ods_t_one_e", blankTable.getTransTableName());
+        assertTrue(blankTable.getTransTableLocked());
+        assertEquals("ods_t_one_e", blankColumn.getTransTableName());
+        assertEquals("ods_t_two_e", matchedTable.getTransTableName());
+        verify(saveSource).tables(List.of(blankTable));
+        verify(saveSource).columns(List.of(blankColumn));
+    }
+    
+    @Test
+    @DisplayName("同一源表对应多个Doris表时跳过并返回冲突")
+    void alignTransTableNameConflict() throws EntityNotFoundException {
+        String catalogName = "10.0.0.1:1521:ORACLE:SID:user";
+        SourceCatalog catalog = SourceCatalog.builder()
+                                             .id(SourceCatalogKey.builder().catalogName(catalogName).build())
+                                             .originType(SourceCatalogOriginType.MANUAL)
+                                             .build();
+        SourceTable table = SourceTable.builder()
+                                       .id(SourceTableKey.builder()
+                                                         .catalogName(catalogName)
+                                                         .databaseName("PRD")
+                                                         .tableName("T_ONE")
+                                                         .build())
+                                       .transTableName("ods_t_one_e")
+                                       .build();
+        when(selectSource.catalogCheck(any())).thenReturn(catalog);
+        when(selectDs.seatunnelJdbcs(catalogName)).thenReturn(List.of(row(catalogName, "PRD", "T_ONE", "ods_t_one_e"),
+                                                                      row(catalogName, "PRD", "T_ONE", "ods_t_one_other_e", 4L)));
+        when(selectSource.tables(catalogName)).thenReturn(List.of(table));
+        
+        SourceCatalogDsTransTableNameVo result = service.alignTransTableName(catalogName);
+        
+        assertEquals(1, result.getTableTotal());
+        assertEquals(0, result.getAligned());
+        assertEquals(0, result.getMatched());
+        assertEquals(1, result.getConflictTables().size());
+        assertTrue(result.getConflictTables().getFirst().contains("PRD.T_ONE"));
+        assertEquals("ods_t_one_e", table.getTransTableName());
+        verify(saveSource, never()).tables(any());
+        verify(saveSource, never()).columns(any());
+    }
+    
+    @Test
+    @DisplayName("源表未同步时返回缺失表")
+    void alignTransTableNameMissing() throws EntityNotFoundException {
+        String catalogName = "10.0.0.1:1521:ORACLE:SID:user";
+        SourceCatalog catalog = SourceCatalog.builder()
+                                             .id(SourceCatalogKey.builder().catalogName(catalogName).build())
+                                             .originType(SourceCatalogOriginType.MANUAL)
+                                             .build();
+        when(selectSource.catalogCheck(any())).thenReturn(catalog);
+        when(selectDs.seatunnelJdbcs(catalogName)).thenReturn(List.of(row(catalogName, "PRD", "T_MISSING", "ods_t_missing_e")));
+        
+        SourceCatalogDsTransTableNameVo result = service.alignTransTableName(catalogName);
+        
+        assertEquals(1, result.getTableTotal());
+        assertEquals(0, result.getAligned());
+        assertEquals(1, result.getMissingTables().size());
+        assertEquals("PRD.T_MISSING", result.getMissingTables().getFirst());
+        verify(saveSource, never()).tables(any());
+        verify(saveSource, never()).columns(any());
     }
     
     @Test

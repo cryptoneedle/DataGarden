@@ -21,6 +21,7 @@ import com.cryptoneedle.garden.infrastructure.entity.source.SourceTable;
 import com.cryptoneedle.garden.infrastructure.vo.source.SourceCatalogDsDatabaseVo;
 import com.cryptoneedle.garden.infrastructure.vo.source.SourceCatalogDsEnableVo;
 import com.cryptoneedle.garden.infrastructure.vo.source.SourceCatalogDsTableVo;
+import com.cryptoneedle.garden.infrastructure.vo.source.SourceCatalogDsTransTableNameVo;
 import com.cryptoneedle.garden.infrastructure.vo.source.SourceCatalogDsVo;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -192,6 +193,100 @@ public class SourceCatalogDsService {
                 catalogName, result.getDatabaseEnabled(), result.getDatabaseTotal(),
                 result.getTableEnabled(), result.getTableTotal(),
                 missingDatabases.size(), missingTables.size());
+        return result;
+    }
+    
+    /**
+     * 将DS关联表的转换表名一键对齐为Doris表名，空转换表名也会被填充。
+     */
+    public SourceCatalogDsTransTableNameVo alignTransTableName(String catalogName) throws EntityNotFoundException {
+        selectSource.catalogCheck(new SourceCatalogKey(catalogName));
+        
+        List<DsSeatunnelJdbc> rows = selectDs.seatunnelJdbcs(catalogName);
+        Map<String, Set<String>> dorisTableNames = new LinkedHashMap<>();
+        Map<String, String[]> tableInfos = new LinkedHashMap<>();
+        for (DsSeatunnelJdbc row : rows) {
+            String databaseName = row.getDatabaseName();
+            String tableName = row.getTableName();
+            if (StringUtils.isBlank(databaseName) || StringUtils.isBlank(tableName)) {
+                continue;
+            }
+            String dorisTable = StringUtils.trimToNull(row.getDorisTable());
+            if (dorisTable == null) {
+                continue;
+            }
+            String tableKey = tableKey(databaseName, tableName);
+            tableInfos.putIfAbsent(tableKey, new String[]{databaseName, tableName});
+            dorisTableNames.computeIfAbsent(tableKey, key -> new LinkedHashSet<>()).add(dorisTable);
+        }
+        
+        Map<String, SourceTable> tableMap = selectSource.tables(catalogName)
+                                                        .stream()
+                                                        .collect(Collectors.toMap(table -> tableKey(table.getId().getDatabaseName(),
+                                                                                                    table.getId().getTableName()),
+                                                                                  Function.identity(),
+                                                                                  (first, second) -> first,
+                                                                                  LinkedHashMap::new));
+        Map<String, List<SourceColumn>> columnMap = selectSource.columns(catalogName)
+                                                                  .stream()
+                                                                  .filter(column -> column.getId() != null)
+                                                                  .collect(Collectors.groupingBy(column -> tableKey(column.getId().getDatabaseName(),
+                                                                                                                    column.getId().getTableName()),
+                                                                                                 LinkedHashMap::new,
+                                                                                                 Collectors.toList()));
+        
+        List<SourceTable> updateTables = new ArrayList<>();
+        List<SourceColumn> updateColumns = new ArrayList<>();
+        List<String> missingTables = new ArrayList<>();
+        List<String> conflictTables = new ArrayList<>();
+        int matched = 0;
+        for (Map.Entry<String, Set<String>> entry : dorisTableNames.entrySet()) {
+            String tableKey = entry.getKey();
+            String[] tableInfo = tableInfos.get(tableKey);
+            String displayTable = tableInfo[0] + "." + tableInfo[1];
+            SourceTable table = tableMap.get(tableKey);
+            if (table == null) {
+                missingTables.add(displayTable);
+                continue;
+            }
+            Set<String> tableDorisNames = entry.getValue();
+            if (tableDorisNames.size() > 1) {
+                conflictTables.add(displayTable + ": " + String.join(", ", tableDorisNames));
+                continue;
+            }
+            String dorisTable = tableDorisNames.iterator().next();
+            if (Objects.equals(table.getTransTableName(), dorisTable)) {
+                matched++;
+                continue;
+            }
+            table.setTransTableName(dorisTable);
+            table.setTransTableLocked(true);
+            updateTables.add(table);
+            for (SourceColumn column : columnMap.getOrDefault(tableKey, List.of())) {
+                if (!Objects.equals(column.getTransTableName(), dorisTable)) {
+                    column.setTransTableName(dorisTable);
+                    updateColumns.add(column);
+                }
+            }
+        }
+        
+        if (!updateTables.isEmpty()) {
+            saveSource.tables(updateTables);
+        }
+        if (!updateColumns.isEmpty()) {
+            saveSource.columns(updateColumns);
+        }
+        
+        SourceCatalogDsTransTableNameVo result = SourceCatalogDsTransTableNameVo.builder()
+                                                                                .tableTotal(dorisTableNames.size())
+                                                                                .aligned(updateTables.size())
+                                                                                .matched(matched)
+                                                                                .missingTables(missingTables)
+                                                                                .conflictTables(conflictTables)
+                                                                                .build();
+        log.info("[ds] 一键对齐转换表名: catalog={}, table={}, aligned={}, matched={}, missing={}, conflict={}",
+                catalogName, result.getTableTotal(), result.getAligned(), result.getMatched(),
+                missingTables.size(), conflictTables.size());
         return result;
     }
     

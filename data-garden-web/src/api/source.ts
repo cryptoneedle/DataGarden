@@ -3,6 +3,7 @@ import type {
     SourceCatalog,
     SourceCatalogDs,
     SourceCatalogDsEnable,
+    SourceCatalogDsTransTableName,
     SourceCatalogSaveVo,
     SourceColumn,
     SourceColumnAlterCommentVo,
@@ -72,6 +73,11 @@ export function getDsCatalog(catalogName: string) {
 // 开启DS关联且已存在的数据库、表
 export function enableDsCatalogDatabasesTables(catalogName: string) {
     return request.post<SourceCatalogDsEnable>(`/source/catalog/${catalogName}/ds/enabled`)
+}
+
+// 一键对齐DS关联表的转换表名
+export function alignDsTransTableNames(catalogName: string) {
+    return request.post<SourceCatalogDsTransTableName>(`/source/catalog/${catalogName}/ds/transTableName/align`)
 }
 
 // 批量开启数据库

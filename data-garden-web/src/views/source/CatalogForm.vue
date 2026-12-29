@@ -162,10 +162,23 @@
           <template v-if="dsTables.length > 0">
             <div class="ds-tables-header">
               <span>DS关联表</span>
-              <a-button type="outline" size="small" :loading="dsSyncLoading" @click="handleSyncDs">
-                <icon-sync/>
-                同步DS
-              </a-button>
+              <a-space>
+                <a-button
+                    v-if="!isDsCatalog"
+                    type="outline"
+                    size="small"
+                    :loading="transTableNameAligning"
+                    :disabled="transTableNameMismatchCount === 0"
+                    @click="handleAlignTransTableNames"
+                >
+                  <icon-check-circle/>
+                  一键对齐转换表名
+                </a-button>
+                <a-button type="outline" size="small" :loading="dsSyncLoading" @click="handleSyncDs">
+                  <icon-sync/>
+                  同步DS
+                </a-button>
+              </a-space>
             </div>
             <a-table
                 :data="dsTables"
@@ -294,9 +307,18 @@ import {computed, onMounted, reactive, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import type {FormInstance} from '@arco-design/web-vue'
 import {Message} from '@arco-design/web-vue'
-import {IconCheckCircleFill, IconCloseCircleFill, IconEdit, IconLoading, IconMinusCircle, IconSync,} from '@arco-design/web-vue/es/icon'
+import {
+  IconCheckCircle,
+  IconCheckCircleFill,
+  IconCloseCircleFill,
+  IconEdit,
+  IconLoading,
+  IconMinusCircle,
+  IconSync,
+} from '@arco-design/web-vue/es/icon'
 import {
   addCatalog,
+  alignDsTransTableNames,
   getCatalog,
   getDsCatalog,
   getSshHosts,
@@ -307,7 +329,13 @@ import {
   testServerConnection,
   updateTableTransTableName,
 } from '@/api/source'
-import type {SourceCatalog, SourceCatalogDs, SourceCatalogDsTable, SourceCatalogSaveVo} from '@/types/source'
+import type {
+  SourceCatalog,
+  SourceCatalogDs,
+  SourceCatalogDsTable,
+  SourceCatalogDsTransTableName,
+  SourceCatalogSaveVo
+} from '@/types/source'
 
 const router = useRouter()
 const route = useRoute()
@@ -325,14 +353,16 @@ const transTableNameModalVisible = ref(false)
 const transTableNameInput = ref('')
 const transTableNameSaving = ref(false)
 const editingDsTable = ref<SourceCatalogDsTable | null>(null)
+const transTableNameAligning = ref(false)
 const dsSyncLoading = ref(false)
+const transTableNameMismatchCount = computed(() => dsTables.value.filter(needsTransTableNameAlign).length)
 const formTitle = computed(() => {
   if (!isEdit.value) {
     return '新增数据源'
   }
   return isDsCatalog.value ? '配置DS数据源' : '编辑数据源'
 })
-const canEditCatalogName = computed(() => isEdit.value && isDsCatalog.value)
+const canEditCatalogName = computed(() => !isEdit.value || isDsCatalog.value)
 
 const basicFormRef = ref<FormInstance>()
 const connectionFormRef = ref<FormInstance>()
@@ -540,6 +570,39 @@ function isTransTableMismatch(record: SourceCatalogDsTable): boolean {
   return !!record.transTableName
       && !!record.dorisTable
       && record.transTableName !== record.dorisTable
+}
+
+function needsTransTableNameAlign(record: SourceCatalogDsTable): boolean {
+  return record.exists
+      && !!record.dorisTable
+      && record.transTableName !== record.dorisTable
+}
+
+async function handleAlignTransTableNames() {
+  if (transTableNameMismatchCount.value === 0) {
+    Message.info('没有需要对齐的转换表名')
+    return
+  }
+  transTableNameAligning.value = true
+  try {
+    const result = await alignDsTransTableNames(originalCatalogName.value) as unknown as SourceCatalogDsTransTableName
+    if (result.aligned > 0) {
+      Message.success(`已对齐 ${result.aligned} 张表的转换表名`)
+    } else {
+      Message.info('没有需要对齐的转换表名')
+    }
+    if (result.missingTables.length > 0) {
+      Message.warning(`存在未同步的表：${result.missingTables.join(', ')}`)
+    }
+    if (result.conflictTables.length > 0) {
+      Message.warning(`同一源表对应多个Doris表，已跳过：${result.conflictTables.join(', ')}`)
+    }
+    await fetchDsTables()
+  } catch (error) {
+    console.error('对齐转换表名失败:', error)
+  } finally {
+    transTableNameAligning.value = false
+  }
 }
 
 function openTransTableNameModal(record: SourceCatalogDsTable) {
